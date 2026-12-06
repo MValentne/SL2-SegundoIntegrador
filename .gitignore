@@ -1,0 +1,28 @@
+# Build
+bin/
+obj/
+out/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env / secrets
+.env
+.env.*
+*.local.json
+
+# SQLite (runtime DB)
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log

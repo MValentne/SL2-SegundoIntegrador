@@ -1,0 +1,3799 @@
+Directory structure:
+└── SL2-SegundoIntegrador/
+    ├── API/
+    │   ├── README.md
+    │   ├── appsettings.Development.json
+    │   ├── appsettings.json
+    │   ├── CheckInApi.csproj
+    │   ├── CheckInApi.http
+    │   ├── CheckInDbContext.cs
+    │   ├── Program.cs
+    │   ├── Controllers/
+    │   │   ├── EquipajeController.cs
+    │   │   ├── PasajeController.cs
+    │   │   └── PasajeroController.cs
+    │   ├── Modelos/
+    │   │   ├── Equipaje.cs
+    │   │   ├── EquipajeRequest.cs
+    │   │   ├── Pasaje.cs
+    │   │   ├── PasajeRequest.cs
+    │   │   ├── Pasajero.cs
+    │   │   ├── PasajeroRequest.cs
+    │   │   └── Exceptions/
+    │   │       ├── DatosException.cs
+    │   │       └── EquipajeException.cs
+    │   ├── Properties/
+    │   │   └── launchSettings.json
+    │   ├── Repositories/
+    │   │   ├── IPasajeroRepository.cs
+    │   │   ├── PasajeroRepositoryArchivo.cs
+    │   │   └── PasajeroRepositoryEF.cs
+    │   └── Servicios/
+    │       ├── CheckInService.cs
+    │       ├── EquipajeService.cs
+    │       └── PasajeroService.cs
+    └── Web/
+        ├── README.md
+        ├── appsettings.Development.json
+        ├── appsettings.json
+        ├── CheckInWeb.csproj
+        ├── Program.cs
+        ├── Components/
+        │   ├── _Imports.razor
+        │   ├── App.razor
+        │   ├── Routes.razor
+        │   ├── Layout/
+        │   │   ├── MainLayout.razor
+        │   │   ├── MainLayout.razor.css
+        │   │   ├── NavMenu.razor
+        │   │   └── NavMenu.razor.css
+        │   ├── Pages/
+        │   │   ├── Error.razor
+        │   │   ├── Home.razor
+        │   │   ├── Home.razor.css
+        │   │   ├── NoEncontrado.razor
+        │   │   ├── PasajeroDetalle.razor
+        │   │   ├── PasajeroDetalle.razor.css
+        │   │   ├── PasajeroNuevo.razor
+        │   │   ├── Pasajeros.razor
+        │   │   └── Pasajeros.razor.css
+        │   └── Shared/
+        │       ├── Alerta.razor
+        │       ├── Alerta.razor.css
+        │       ├── Cargando.razor
+        │       ├── Cargando.razor.css
+        │       ├── FormularioPasaje.razor
+        │       ├── FormularioPasajero.razor
+        │       ├── Metrica.razor
+        │       ├── Metrica.razor.css
+        │       ├── PasajeroTarjeta.razor
+        │       ├── PasajeroTarjeta.razor.css
+        │       └── TipoAlerta.cs
+        ├── Models/
+        │   ├── DatosPasaje.cs
+        │   ├── DatosPasajero.cs
+        │   └── Pasajero.cs
+        ├── Properties/
+        │   └── launchSettings.json
+        ├── Services/
+        │   ├── ApiOptions.cs
+        │   ├── IPasajeroService.cs
+        │   ├── PasajeroApiClient.cs
+        │   ├── PasajeroServiceFalso.cs
+        │   └── ResultadoApi.cs
+        └── wwwroot/
+            └── app.css
+
+================================================
+FILE: API/README.md
+================================================
+# CheckInApi
+
+API REST para administrar pasajeros de una aerolínea, como parte del proyecto #1 de teoría de SL2. Permite consultar, crear, actualizar y eliminar pasajeros. Los datos se guardan en un archivo de texto.
+
+## Requisitos
+
+- .NET SDK 10
+
+## Ejecutar
+
+Desde esta carpeta:
+
+```bash
+dotnet run --launch-profile http
+```
+
+La API queda disponible en `http://localhost:5129`. En el entorno de desarrollo también se publica el documento OpenAPI en `http://localhost:5129/openapi/v1.json`.
+
+## Endpoints - Clase del 14/10/2026
+
+La ruta base es `/api/Pasajero`.
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/Pasajero` | Obtiene todos los pasajeros. |
+| `GET` | `/api/Pasajero/{documento}` | Busca un pasajero por documento. Devuelve `404` si no existe. |
+| `POST` | `/api/Pasajero` | Agrega un pasajero. Devuelve `400` si el documento ya existe o los datos no son válidos. |
+| `PUT` | `/api/Pasajero` | Actualiza el pasajero identificado por el documento del cuerpo. Devuelve `400` si no existe o los datos no son válidos. |
+| `DELETE` | `/api/Pasajero/{documento}` | Elimina un pasajero. Devuelve `400` si no existe. |
+
+El cuerpo de `POST` y `PUT` es JSON con estos campos:
+
+```json
+{
+  "nombre": "Ada",
+  "apellido": "Lovelace",
+  "documento": "12345678",
+  "pasajeroFrecuente": "true"
+}
+```
+
+El nombre no puede estar vacío. Para `PUT`, el documento debe corresponder a un pasajero existente.
+
+## Endpoints de pasaje y equipaje
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `GET` | `/api/Pasaje/{idPasajero}` | Obtiene el pasaje del pasajero. Devuelve `404` si no tiene. |
+| `POST` | `/api/Pasaje/{idPasajero}` | Agrega un pasaje. |
+| `PUT` | `/api/Pasaje/{idPasajero}` | Actualiza el pasaje y elimina todos los equipajes del pasajero, porque cambian las reglas de peso y cantidad. |
+| `DELETE` | `/api/Pasaje/{idPasajero}` | Elimina el pasaje y todos sus equipajes. |
+
+Los ids de los equipajes son consecutivos: al borrar uno se renumera el resto y el próximo equipaje ocupa el primer id libre.
+| `GET` | `/api/Equipaje/{idPasajero}` | Obtiene los equipajes del pasajero, con su `id` y `pesoKg`. |
+| `POST` | `/api/Equipaje/{idPasajero}` | Agrega un equipaje con `{"peso": 10}`. |
+| `PUT` | `/api/Equipaje/{idPasajero}/{idEquipaje}` | Modifica el peso de ese equipaje. Devuelve `400` si supera el máximo permitido. |
+| `DELETE` | `/api/Equipaje/{idPasajero}/{idEquipaje}` | Elimina ese equipaje. |
+
+## Probar la API desde VS Code
+
+El archivo [CheckInApi.http](./CheckInApi.http) contiene ejemplos para probar los endpoints anteriores. Para ejecutarlos desde VS Code, instala la extensión [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client), inicia la API con el comando indicado en **Ejecutar** y selecciona **Send Request** sobre la petición que quieras probar. No es necesario usar `curl`.
+
+## Persistencia
+
+El repositorio de archivo guarda los pasajeros en `pasajeros.txt`, ubicado en el directorio de salida de la aplicación (`AppContext.BaseDirectory`). En una ejecución local típica, ese directorio está debajo de `bin/Debug/net10.0/`. El archivo usa una línea por pasajero y `|` como separador entre campos. Cada equipaje se guarda como `id:peso` (por ejemplo, `1:10|2:15`); las líneas antiguas con solo el peso siguen leyéndose y reciben un `id` según su orden.
+
+## Estado de implementación
+
+- **Pendiente:** corregir el constructor de `Pasajero`. Al crear un pasajero, los valores de `Documento` y `PasajeroFrecuente` quedan nulos porque el constructor no los asigna a las propiedades que expone el modelo.
+- **Hecho:** se inyecta `IPasajeroRepository` como dependencia del servicio. Actualmente se utiliza la implementación basada en archivo; esta abstracción permite reemplazarla por una implementación con base de datos cuando sea necesario.
+
+
+
+================================================
+FILE: API/appsettings.Development.json
+================================================
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  }
+}
+
+
+
+================================================
+FILE: API/appsettings.json
+================================================
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "ConnectionStrings": {
+    "CheckInDb": "Data Source=checkin.db"
+  },
+  "AllowedHosts": "*"
+}
+
+
+
+================================================
+FILE: API/CheckInApi.csproj
+================================================
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+
+</Project>
+
+
+
+================================================
+FILE: API/CheckInApi.http
+================================================
+@CheckInApi_HostAddress = http://localhost:5129
+@documento = 12345678
+@id = 2
+@idEquipaje = 1
+
+# Obtener todos los pasajeros
+GET {{CheckInApi_HostAddress}}/api/Pasajero
+Accept: application/json
+
+###
+
+# Obtener un pasajero por documento
+GET {{CheckInApi_HostAddress}}/api/Pasajero/{{documento}}
+Accept: application/json
+
+###
+
+# Agregar un pasajero
+POST {{CheckInApi_HostAddress}}/api/Pasajero
+Content-Type: application/json
+
+{
+  "nombre": "Ada",
+  "apellido": "Lovelace",
+  "documento": "{{documento}}",
+  "pasajeroFrecuente": "true"
+}
+
+###
+
+# Actualizar un pasajero existente (el documento debe existir)
+# Se debe de pasar como parámetro el ID del pasajero a actualizar dentro de la URL.
+PUT {{CheckInApi_HostAddress}}/api/Pasajero/{{id}}
+Content-Type: application/json
+
+{
+  "nombre": "Ada",
+  "apellido": "Byron",
+  "documento": "{{documento}}",
+  "pasajeroFrecuente": "true"
+}
+
+###
+
+# Eliminar un pasajero por documento
+# Lo mismo que en el actualizar, pasar ID del pasajero a eliminar.
+DELETE {{CheckInApi_HostAddress}}/api/Pasajero/{{id}}
+Accept: application/json
+
+
+
+POST {{CheckInApi_HostAddress}}/api/Pasaje/{{id}}
+content-type:application/json
+
+{
+  "TipoVuelo": "I",
+  "TipoTarifa": "P",
+  "NroVuelo": "1234"
+}
+
+###
+
+# Actualizar el pasaje: se eliminan los equipajes del pasajero porque cambian las reglas
+PUT {{CheckInApi_HostAddress}}/api/Pasaje/{{id}}
+content-type:application/json
+
+{
+  "TipoVuelo": "N",
+  "TipoTarifa": "PE",
+  "NroVuelo": "4321"
+}
+
+###
+
+# Eliminar el pasaje: también se eliminan sus equipajes
+DELETE {{CheckInApi_HostAddress}}/api/Pasaje/{{id}}
+Accept: application/json
+
+###
+
+# Obtener los equipajes de un pasajero (incluye el id de cada equipaje)
+GET {{CheckInApi_HostAddress}}/api/Equipaje/{{id}}
+Accept: application/json
+
+###
+
+# Agregar equipaje a un pasajero
+POST {{CheckInApi_HostAddress}}/api/Equipaje/{{id}}
+content-type:application/json
+
+{
+  "peso": 10
+}
+
+###
+
+# Modificar el peso de un equipaje. Si supera el máximo permitido devuelve 400
+PUT {{CheckInApi_HostAddress}}/api/Equipaje/{{id}}/{{idEquipaje}}
+content-type:application/json
+
+{
+  "peso": 12
+}
+
+###
+
+# Eliminar un equipaje por su id
+DELETE {{CheckInApi_HostAddress}}/api/Equipaje/{{id}}/{{idEquipaje}}
+Accept: application/json
+
+
+================================================
+FILE: API/CheckInDbContext.cs
+================================================
+using CheckInApi.Modelos;
+using Microsoft.EntityFrameworkCore;
+public class CheckInDbContext : DbContext
+{
+     public CheckInDbContext(DbContextOptions<CheckInDbContext> options) : base(options) { }
+
+    public DbSet<Pasajero> Pasajeros => Set<Pasajero>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Pasajero>(pasajero =>
+        {
+            pasajero.ToTable("Pasajeros");
+
+            // Clave primaria: SQLite la genera automáticamente (autoincremental).
+            pasajero.HasKey(p => p.Id);
+
+            pasajero.Property(p => p.Nombre).IsRequired();
+            pasajero.Property(p => p.Documento).IsRequired();
+
+            // No puede haber dos pasajeros con el mismo documento.
+            pasajero.HasIndex(p => p.Documento).IsUnique();
+
+            // Pasaje no tiene identidad propia: es parte del pasajero.
+            // Con ToTable se guarda en su propia tabla "Pasajes", relacionada 1 a 1
+            // con Pasajeros: la columna PasajeroId es a la vez clave primaria de
+            // Pasajes y clave foránea hacia Pasajeros.Id (borrado en cascada).
+            pasajero.OwnsOne(p => p.Pasaje, pasaje =>
+            {
+                pasaje.ToTable("Pasajes");
+                pasaje.WithOwner().HasForeignKey("PasajeroId");
+
+                // Las propiedades de Pasaje son de solo lectura (sin set),
+                // por eso hay que declararlas explícitamente. EF usa los campos
+                // privados (_tipoVuelo, etc.) para cargarlas desde la base.
+                pasaje.Property(x => x.TipoVuelo).HasColumnName("TipoVuelo");
+                pasaje.Property(x => x.TipoTarifa).HasColumnName("TipoTarifa");
+                pasaje.Property(x => x.NroVuelo).HasColumnName("NroVuelo");
+            });
+
+            // Equipajes se persisten como una colección propia del pasajero (1 a N)
+            // en su propia tabla. EF maneja la FK PasajeroId y la PK Id.
+            pasajero.OwnsMany(p => p.Equipajes, equipaje =>
+            {
+                equipaje.ToTable("Equipajes");
+                equipaje.WithOwner().HasForeignKey("PasajeroId");
+                equipaje.HasKey(e => e.Id);
+                equipaje.Property(e => e.Id).ValueGeneratedNever();
+                // El peso usa un backing field (_pesoKg) y no tiene setter público compatible
+                // con el acceso usado por la validación del dominio, así que se mapea explícitamente.
+                equipaje.Property(e => e.PesoKg).HasColumnName("PesoKg").IsRequired();
+            });
+
+            // Permite que EF lea/escriba la colección respaldada por el campo privado _equipajes.
+            pasajero.Navigation(p => p.Equipajes).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+    }
+
+
+}
+
+
+
+================================================
+FILE: API/Program.cs
+================================================
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+
+builder.Services.AddControllers();
+
+// Esto es persistencia con un archivo de texto
+// string path = Path.Combine(AppContext.BaseDirectory, "pasajeros.txt");
+// builder.Services.AddScoped<IPasajeroRepository>(provider => new PasajeroRepositoryArchivo(path));
+// ---------------------------------------------
+
+// Esto es persistencia con Entity Framework
+string connectionString = builder.Configuration.GetConnectionString("CheckInDb")
+    ?? "Data Source=checkin.db";
+builder.Services.AddDbContext<CheckInDbContext>(options => options.UseSqlite(connectionString));
+builder.Services.AddScoped<IPasajeroRepository, PasajeroRepositoryEF>();
+
+builder.Services.AddScoped<PasajeroService>();
+builder.Services.AddScoped<CheckInService>();
+builder.Services.AddScoped<EquipajeService>();
+
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<CheckInDbContext>();
+    db.Database.EnsureCreated();
+}
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
+
+
+
+================================================
+FILE: API/Controllers/EquipajeController.cs
+================================================
+using CheckInApi.Modelos;
+using Microsoft.AspNetCore.Mvc;
+
+[ApiController]
+[Route("api/[controller]")]
+
+public class EquipajeController : ControllerBase
+{
+    private readonly EquipajeService servicio;
+
+    public EquipajeController(EquipajeService servicio)
+    {
+        this.servicio = servicio;
+    }
+
+    [HttpPost("{idPasajero:int}")]
+    public ActionResult AgregarEquipaje(int idPasajero, [FromBody] EquipajeRequest datos)
+    {
+        var (exito, mensaje) = servicio.AgregarEquipaje(idPasajero, datos);
+        if (!exito)
+        {
+            return BadRequest(mensaje);
+        }
+        return Ok(mensaje);
+    }
+
+
+    [HttpGet("{idPasajero:int}")]
+    public ActionResult<List<Equipaje>> ObtenerEquipaje(int idPasajero)
+    {
+        var equipajes = servicio.ObtenerEquipaje(idPasajero);
+        if (equipajes == null)
+        {
+            return NotFound($"No se encontró un pasajero con el ID: {idPasajero}");
+        }
+        return Ok(equipajes);
+    }
+
+    [HttpDelete("{idPasajero:int}/{idEquipaje:int}")]
+    public ActionResult EliminarEquipaje(int idPasajero, int idEquipaje)
+    {
+        var (exito, mensaje) = servicio.EliminarEquipaje(idPasajero, idEquipaje);
+        if (!exito)
+        {
+            return BadRequest(mensaje);
+        }
+        return Ok(mensaje);
+    }
+
+    [HttpPut("{idPasajero:int}/{idEquipaje:int}")]
+    public ActionResult ActualizarEquipaje(int idPasajero, int idEquipaje, [FromBody] EquipajeRequest datos)
+    {
+        var (exito, mensaje) = servicio.ActualizarEquipaje(idPasajero, idEquipaje, datos);
+        if (!exito)
+        {
+            return BadRequest(mensaje);
+        }
+        return Ok(mensaje);
+    }
+}
+
+
+================================================
+FILE: API/Controllers/PasajeController.cs
+================================================
+using CheckInApi.Modelos;
+using Microsoft.AspNetCore.Mvc;
+
+[ApiController]
+[Route("api/[controller]")] // /api/Pasaje/{idPasajero}
+
+public class PasajeController : ControllerBase
+{
+    private readonly CheckInService servicio; // Capa de servicio
+
+    public PasajeController(CheckInService servicio)
+    {
+        this.servicio = servicio;
+    }
+
+    [HttpGet("{idPasajero:int}")]
+    public ActionResult<Pasaje> ObtenerPasaje(int idPasajero)
+    {
+        var pasaje = servicio.ObtenerPasaje(idPasajero);
+        if (pasaje == null)
+        {
+            return NotFound($"No se encontró un pasaje para el pasajero con ID: {idPasajero}");
+        }
+        return Ok(pasaje);
+    }
+
+    [HttpPost("{idPasajero:int}")]
+    public ActionResult AgregarPasaje(int idPasajero, [FromBody] PasajeRequest datos)
+    {
+        var (exito, mensaje) = servicio.AgregarPasaje(idPasajero, datos);
+        if (!exito)
+        {
+            return BadRequest(mensaje);
+        }
+        return Ok(mensaje);
+    }
+
+    [HttpPut("{idPasajero:int}")]
+    public ActionResult ActualizarPasaje(int idPasajero, [FromBody] PasajeRequest datos)
+    {
+        var (exito, mensaje) = servicio.ActualizarPasaje(idPasajero, datos);
+        if (!exito)
+        {
+            return BadRequest(mensaje);
+        }
+        return Ok(mensaje);
+    }
+
+    [HttpDelete("{idPasajero:int}")]
+    public ActionResult EliminarPasaje(int idPasajero)
+    {
+        var (exito, mensaje) = servicio.EliminarPasaje(idPasajero);
+        if (!exito)
+        {
+            return BadRequest(mensaje);
+        }
+        return Ok(mensaje);
+    }
+}
+
+
+================================================
+FILE: API/Controllers/PasajeroController.cs
+================================================
+using CheckInApi.Modelos;
+using Microsoft.AspNetCore.Mvc;
+
+[ApiController]
+[Route("api/[controller]")]
+public class PasajeroController : ControllerBase
+{
+    // la capa de negocio (servicio)
+    private readonly PasajeroService servicio;
+
+    public PasajeroController(PasajeroService servicio)
+    {
+        this.servicio = servicio;
+    }
+
+    [HttpGet]
+    public ActionResult<List<Pasajero>> ObtenerTodos()
+    {
+        var pasajeros = servicio.ObtenerTodos();
+        return Ok(pasajeros);
+    }
+
+    // [HttpGet("{documento}")] //esto es /api/pasajero/12345678
+    // public ActionResult<Pasajero> ObtenerPorDocumento(string documento)
+    // {
+    //     var pasajero = servicio.ObtenerPorDocumento(documento);
+    //     if (pasajero == null)
+    //     {
+    //         return NotFound($"No se encontró un pasajero con el documento: {documento}");
+    //     }
+    //     return Ok(pasajero);
+    // }
+
+    [HttpGet("{id:int}")] //esto es /api/pasajero/1
+    public ActionResult<Pasajero> ObtenerPorId(int id)
+    {
+        var pasajero = servicio.ObtenerPorId(id);
+        if (pasajero == null)
+        {
+            return NotFound($"No se encontró un pasajero con el ID: {id}");
+        }
+        return Ok(pasajero);
+    }
+
+    // [HttpPost]
+    // public ActionResult Agregar([FromBody] PasajeroRequest pasajero)
+    // {
+    //     var (exito, mensaje) = servicio.Agregar(pasajero);
+    //     if (!exito)
+    //     {
+    //     }
+    //     return Ok(pasajero);
+    // }
+
+    [HttpPost] 
+    public ActionResult Agregar([FromBody] PasajeroRequest pasajero)
+    {
+        // llama a capa de servicio para agregar
+        var (exito, mensaje) = servicio.Agregar(pasajero);
+        if (!exito)
+        {
+            return BadRequest(mensaje);
+        }
+        return Ok(mensaje);
+    }
+
+    [HttpPut("{id:int}")]
+    public ActionResult Actualizar(int id, [FromBody] PasajeroRequest pasajero)
+    {
+        var (exito, mensaje) = servicio.Actualizar(id, pasajero);
+        if (!exito)
+        {
+            return BadRequest(mensaje);
+        }
+        return Ok(mensaje); // 200 OK
+    }
+
+    // [HttpDelete("{documento}")]
+    // public ActionResult Eliminar(string documento)
+    // {
+    //     var (exito, mensaje) = servicio.Eliminar(documento);
+    //     if (!exito)
+    //     {
+    //         return BadRequest(mensaje); // TODO: modificar a notfound si el pasajero no existe
+    //     }
+    //     return Ok(mensaje);
+    // }
+
+    [HttpDelete("{id:int}")]
+    public ActionResult Eliminar(int id)
+    {
+        // Llama a la capa de servicio para eliminar
+        var (exito, mensaje) = servicio.Eliminar(id);
+        if (!exito)
+        {
+            return BadRequest(mensaje); // TODO: modificar a notfound si el pasajero no existe
+        }
+        return Ok(mensaje);
+    }
+
+
+    
+}
+
+
+================================================
+FILE: API/Modelos/Equipaje.cs
+================================================
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using CheckInApi.Modelos.Exceptions;
+
+namespace CheckInApi.Modelos
+{
+    public class Equipaje
+    {
+        private double _pesoKg;
+
+        public Equipaje(double pesoKg, int id = 0)
+        {
+            Id = id;
+            PesoKg = pesoKg;
+        }
+
+        public int Id { get; set; }
+
+        public double PesoKg
+        {
+            get { return _pesoKg; }
+            set
+            {
+                if (value <= 0)
+                {
+                    throw new DatosInvalidosException("PesoKg", "El peso del equipaje debe ser mayor a cero.");
+                }
+                _pesoKg = value;
+            }
+        }
+    }
+}
+
+
+
+================================================
+FILE: API/Modelos/EquipajeRequest.cs
+================================================
+public class EquipajeRequest
+{
+    public double Peso { get; set; }
+
+}
+
+
+
+================================================
+FILE: API/Modelos/Pasaje.cs
+================================================
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using CheckInApi.Modelos.Exceptions;
+
+namespace CheckInApi.Modelos
+{
+    public class Pasaje
+    {
+        private string _tipoVuelo;
+        private string _tipoTarifa;
+        private string _nroVuelo;
+
+          public int MaxEquipajePermitido
+        {
+            get
+            {
+                return TipoTarifa?.ToLower() switch
+                {
+                    "p" => 1, 
+                    "b" => 1, 
+                    "f" => 2, 
+                    "pe" => 3, 
+                    _ => 0
+                };
+            }
+        }
+        public Pasaje(string tipoVuelo, string tipoTarifa, string nroVuelo)
+        {
+            if (tipoVuelo != "N" && tipoVuelo != "I")
+            {
+                throw new DatosInvalidosException("TipoVuelo", "El tipo de vuelo debe ser 'N' (Nacional) o 'I' (Internacional).");
+            }
+            if (tipoTarifa != "P" && tipoTarifa != "B" && tipoTarifa != "PE" && tipoTarifa != "F")
+            {
+                throw new DatosInvalidosException("TipoTarifa", "El tipo de tarifa debe ser 'P' (Primera), 'B' (Business), 'PE' (Premium Economy) o 'F' (Economy).");
+            }
+            if (string.IsNullOrWhiteSpace(nroVuelo))
+            {
+                throw new DatosInvalidosException("NroVuelo", "El número de vuelo no puede estar vacío.");
+            }
+            _tipoVuelo = tipoVuelo.Trim().ToUpper();
+            _tipoTarifa = tipoTarifa.Trim().ToUpper();
+            _nroVuelo = nroVuelo.Trim().ToUpper();
+        }
+
+        public string TipoVuelo
+        {
+            get { return _tipoVuelo; }
+        }
+
+        public string TipoTarifa
+        {
+            get { return _tipoTarifa; }
+        }
+
+        public string NroVuelo
+        {
+            get { return _nroVuelo; }
+        }
+    }
+}
+
+
+
+================================================
+FILE: API/Modelos/PasajeRequest.cs
+================================================
+public class PasajeRequest
+{
+    public string? TipoVuelo { get; set; }
+    public string? TipoTarifa { get; set; }
+    public string? NroVuelo { get; set; }
+}
+
+
+
+================================================
+FILE: API/Modelos/Pasajero.cs
+================================================
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using CheckInApi.Modelos.Exceptions;
+
+namespace CheckInApi.Modelos
+{
+    public class Pasajero
+    {
+        // Definición de atributos
+        private string _nombre;
+        private string _apellido;
+        private string _documento;
+        private string _pasajeroFrecuente;
+        
+        private List<Equipaje> _equipajes = new List<Equipaje>();
+        
+
+        // Definición del constructor
+        public Pasajero(string nombre, 
+            string apellido, 
+            string documento, 
+            string pasajeroFrecuente,
+            int id = 0)
+        {
+            if (string.IsNullOrWhiteSpace(documento))
+            {
+                throw new DatosInvalidosException(
+                    "Documento", "El documento no puede estar vacío."
+                    );
+            }
+            if (string.IsNullOrWhiteSpace(nombre))
+            {
+                // lanzar exception para datos invalidos
+                throw new DatosInvalidosException(
+                    "Nombre", "El nombre no puede estar vacío."
+                    );
+            }
+            Id = id;
+            _nombre = nombre;
+            _apellido = apellido;
+            _documento = documento;
+            _pasajeroFrecuente = pasajeroFrecuente;
+        }
+
+        // Definición de propiedades
+
+        public Pasaje? Pasaje { get; set; }
+
+        // Valida el peso maximo permitido segun el tipo de vuelo 
+        // y la cantidad de equipajes  
+        private double PesoMax(bool esPrimerItem)
+        {
+            if (esPrimerItem)
+            {
+                return Pasaje?.TipoVuelo?.ToLower() switch
+                {
+                    "i" => 13.00,
+                    "n" => 8.00,
+                    _ => 0
+                };
+            }
+
+            return Pasaje?.TipoVuelo?.ToLower() switch
+            {
+                "i" => 18.00,
+                "n" => 10.00,
+                _ => 0
+            };
+        }
+        public IReadOnlyList<Equipaje> Equipajes => _equipajes;        
+
+        public int Id { get; set; }
+
+        public string Nombre
+        {
+            get { return _nombre; }
+            set {
+                // Validación para que no se pueda asignar un valor vacío
+                if (value != String.Empty) { 
+                    _nombre = value;
+                }
+            }
+        }
+
+        public string Apellido
+        {
+            get { return _apellido; }
+            set {
+                // Validación para que no se pueda asignar un valor vacío
+                if (value != String.Empty) { 
+                    _apellido = value;
+                }
+            }
+        }
+
+        public string Documento
+        {
+            get { return _documento; }
+            set { _documento = value; }
+        }
+
+        public string PasajeroFrecuente
+        {
+            get { return _pasajeroFrecuente; }
+            set { _pasajeroFrecuente = value; }
+        }
+
+        public List<Equipaje> getEquipajes()
+        {
+            return _equipajes;
+        }
+
+        public void agregarEquipaje(Equipaje unEquipaje)
+        {
+            
+            if (Pasaje == null)
+            {
+                throw new DatosInvalidosException("Pasaje", "No se puede agregar equipaje a un pasajero sin pasaje.");
+            }
+            if (_equipajes.Count >= Pasaje.MaxEquipajePermitido)
+            {
+                throw new DatosInvalidosException("Equipaje", $"Se ha alcanzado el límite de equipaje '{Pasaje.MaxEquipajePermitido}' para este pasajero.");
+            }
+    
+            double pesoMax = PesoMax(_equipajes.Count == 0);
+            if (unEquipaje.PesoKg > pesoMax)
+            {
+                throw new DatosInvalidosException("Equipaje", $"El Peso del equipaje ingresado de '{unEquipaje.PesoKg}'kg supera el máximo establecido de {pesoMax} para este numero de item {(_equipajes.Count)+1} ");
+            }
+            if (unEquipaje.Id == 0)
+            {
+                // Reutiliza el primer id libre en lugar de incrementar siempre.
+                int idDisponible = 1;
+                while (_equipajes.Any(e => e.Id == idDisponible))
+                {
+                    idDisponible++;
+                }
+                unEquipaje.Id = idDisponible;
+            }
+            _equipajes.Add(unEquipaje);
+            
+        }
+
+        public void eliminarEquipaje(Equipaje unEquipaje)
+        {
+            _equipajes.Remove(unEquipaje);
+            renumerarEquipajes();
+        }
+
+        private void renumerarEquipajes()
+        {
+            for (int i = 0; i < _equipajes.Count; i++)
+            {
+                _equipajes[i].Id = i + 1;
+            }
+        }
+
+        public void eliminarTodosLosEquipajes()
+        {
+            _equipajes.Clear();
+        }
+
+        public void actualizarPesoEquipaje(Equipaje unEquipaje, double pesoKg)
+        {
+            int indice = _equipajes.IndexOf(unEquipaje);
+            if (indice < 0)
+            {
+                throw new DatosInvalidosException("Equipaje", "El equipaje no pertenece al pasajero.");
+            }
+            if (Pasaje == null)
+            {
+                throw new DatosInvalidosException("Pasaje", "No se puede actualizar el equipaje de un pasajero sin pasaje.");
+            }
+
+            double pesoMax = PesoMax(indice == 0);
+            if (pesoKg > pesoMax)
+            {
+                throw new DatosInvalidosException("Equipaje", $"El Peso del equipaje ingresado de '{pesoKg}'kg supera el máximo establecido de {pesoMax} para este numero de item {(indice)+1} ");
+            }
+            unEquipaje.PesoKg = pesoKg;
+        }
+
+        // Serializacion de un pasajero
+        public override string ToString()
+        {
+            return $"{Id}|{Nombre}|{Apellido}|{Documento}|{PasajeroFrecuente}" +
+                   $"|{Pasaje?.TipoVuelo}|{Pasaje?.TipoTarifa}|{Pasaje?.NroVuelo}"+
+                   $"|{string.Join("|", _equipajes.ConvertAll(e => $"{e.Id}:{e.PesoKg}"))}";
+
+        }
+
+        // Deserializacion de un pasajero
+        public static Pasajero FromString(string linea)
+        {
+            string[] partes = linea.Split('|');
+            int id = int.Parse(partes[0]);
+            Pasajero pasajero = new Pasajero(partes[1], partes[2], partes[3], partes[4], id);
+            if (partes.Length >= 8 
+            && !string.IsNullOrWhiteSpace(partes[5]) 
+            && !string.IsNullOrWhiteSpace(partes[6]) 
+            && !string.IsNullOrWhiteSpace(partes[7]))
+            {
+                pasajero.Pasaje = new Pasaje(partes[5], partes[6], partes[7]);
+            }
+            for (int i = 8; i < partes.Length; i++)
+            {
+                string[] datosEquipaje = partes[i].Split(':');
+                // Formato anterior: solo el peso, el id se deriva del orden.
+                string peso = datosEquipaje.Length > 1 ? datosEquipaje[1] : datosEquipaje[0];
+                int idEquipaje = datosEquipaje.Length > 1 && int.TryParse(datosEquipaje[0], out int idGuardado)
+                    ? idGuardado
+                    : pasajero._equipajes.Count + 1;
+                if (double.TryParse(peso, out double pesoKg))
+                {
+                    pasajero._equipajes.Add(new Equipaje(pesoKg, idEquipaje));
+                }
+            }
+            return pasajero;
+        }
+        }
+}
+
+
+
+================================================
+FILE: API/Modelos/PasajeroRequest.cs
+================================================
+public class PasajeroRequest
+{
+    public string? Nombre { get; set; }
+    public string? Apellido { get; set; }
+    public string? Documento { get; set; }
+    public string? PasajeroFrecuente { get; set; }
+}
+
+
+================================================
+FILE: API/Modelos/Exceptions/DatosException.cs
+================================================
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace CheckInApi.Modelos.Exceptions
+{
+    public class DatosException : Exception
+    {
+        public DatosException(string mensaje) : base(mensaje) { }
+    }
+
+    public class DatosInvalidosException : DatosException
+    {
+        public string Campo {  get; }
+        public string Error {  get; }
+        public DatosInvalidosException(string campo, string error)
+            : base($"El campo {campo} tiene un error: {error}")
+        {
+            Campo = campo;
+            Error = error;
+        }
+    }
+
+}
+
+
+
+================================================
+FILE: API/Modelos/Exceptions/EquipajeException.cs
+================================================
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace CheckInApi.Modelos.Exceptions
+{
+    public class EquipajeException : Exception
+    {
+        public EquipajeException(string mensaje) : base(mensaje) { }
+    }
+
+    public class PesoExcedidoException : EquipajeException
+    {
+        public double PesoActual {  get; }
+        public double PesoMaximo {  get; }
+        public int NroItem{  get; }
+
+        public PesoExcedidoException(double pesoActual, double pesoMaximo, int nroItem)
+            : base($"Peso excedido: {pesoActual}kg para el item {nroItem} supera el límite de {pesoMaximo}kg para este vuelo.")
+        {
+            PesoActual = pesoActual;
+            PesoMaximo = pesoMaximo;
+            NroItem = nroItem;
+        }
+    }
+
+}
+
+
+
+================================================
+FILE: API/Properties/launchSettings.json
+================================================
+﻿{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5129",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "https": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "https://localhost:7164;http://localhost:5129",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
+
+
+
+================================================
+FILE: API/Repositories/IPasajeroRepository.cs
+================================================
+using CheckInApi.Modelos;
+
+public interface IPasajeroRepository
+    {
+        List<Pasajero> ObtenerTodos();
+        Pasajero? ObtenerPorId(int Id);
+        Pasajero? ObtenerPorDocumento(string documento);
+        bool Agregar(Pasajero pasajero);
+        bool Actualizar(Pasajero pasajero);
+        bool Eliminar(int id);
+    }
+
+
+================================================
+FILE: API/Repositories/PasajeroRepositoryArchivo.cs
+================================================
+using CheckInApi.Modelos;
+public class PasajeroRepositoryArchivo : IPasajeroRepository
+    {
+        private readonly string path;
+
+        public PasajeroRepositoryArchivo(string path)
+        {
+            this.path = path;
+        }
+
+        public List<Pasajero> ObtenerTodos()
+        {
+            List<Pasajero> pasajeros = new List<Pasajero>();
+
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    return pasajeros; // Retorna una lista vacía si el archivo no existe
+                }
+
+                foreach (var linea in File.ReadLines(path))
+                {
+                    if (!string.IsNullOrWhiteSpace(linea))
+                    {
+                        pasajeros.Add(Pasajero.FromString(linea));
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Manejo de excepciones, por ejemplo, loguear el error
+                
+            }
+            return pasajeros;
+        }
+
+        public Pasajero? ObtenerPorDocumento(string documento)
+        {
+            return ObtenerTodos().FirstOrDefault(p => p.Documento == documento);
+        }
+
+        public bool Agregar(Pasajero pasajero)
+        {
+            try
+            {
+                List<Pasajero> existentes = ObtenerTodos();
+                // Asignar un nuevo Id autoincremental basado en el último Id existente
+                if (existentes.Count > 0)
+                {
+                    pasajero.Id = existentes.Max(p => p.Id) + 1; 
+                }
+                else
+                {
+                    pasajero.Id = 1; // Primer pasajero, asignar Id 1
+                }
+                
+                using (StreamWriter sw = new StreamWriter(path, true))
+                {
+                    sw.WriteLine(pasajero.ToString());
+                }
+                return true;
+            }
+            catch (Exception)
+            {
+                // Manejo de excepciones, por ejemplo, loguear el error
+                return false;
+            }
+        }
+
+        public bool Actualizar(Pasajero pasajero)
+        {
+            List<Pasajero> pasajeros = ObtenerTodos();
+            var index = pasajeros.FindIndex(p => p.Id == pasajero.Id);
+            if (index < 0)
+            {
+                return false; // No se encontró el pasajero a actualizar
+            }
+            pasajeros[index] = pasajero;
+            return GuardarTodos(pasajeros);;
+        }
+
+        public bool Eliminar(int id)
+        {
+            var pasajeros = ObtenerTodos();
+            var pasajeroAEliminar = pasajeros.FirstOrDefault(p => p.Id == id);
+            if (pasajeroAEliminar == null)
+            {
+                return false; // No se encontró el pasajero a eliminar
+            }
+            pasajeros.RemoveAll(p => p.Id == id);
+            return GuardarTodos(pasajeros);
+        }
+
+        private bool GuardarTodos(List<Pasajero> pasajeros)
+        {
+            try
+            {
+                using (StreamWriter sw = new StreamWriter(path, false))
+                {
+                    foreach (var pasajero in pasajeros)
+                    {
+                        sw.WriteLine(pasajero.ToString());
+                    }
+                }
+                return true;
+            }
+            catch (Exception)
+            {
+                // Manejo de excepciones, por ejemplo, loguear el error
+                return false;
+            }
+        }
+
+        public Pasajero? ObtenerPorId(int Id)
+        {
+            return ObtenerTodos().FirstOrDefault(p => p.Id == Id);
+        }
+
+    }
+
+
+================================================
+FILE: API/Repositories/PasajeroRepositoryEF.cs
+================================================
+using CheckInApi.Modelos;
+using Microsoft.EntityFrameworkCore;
+
+// Implementación de IPasajeroRepository que persiste en SQLite usando Entity Framework Core.
+// Cumple el mismo contrato que PasajeroRepositoryArchivo, por eso los servicios
+// y controladores no necesitan ningún cambio.
+public class PasajeroRepositoryEF : IPasajeroRepository
+{
+    private readonly CheckInDbContext context;
+
+    public PasajeroRepositoryEF(CheckInDbContext context)
+    {
+        // el contexto lo inyecta el contenedor de dependencias (ver Program.cs)
+        this.context = context;
+    }
+
+    // AsNoTracking: EF no "sigue" los objetos que devuelve la consulta.
+    // Así el repositorio se comporta igual que el de archivo: devuelve
+    // copias, y los cambios se guardan solo al llamar a Actualizar.
+    public List<Pasajero> ObtenerTodos()
+    {
+        return context.Pasajeros.AsNoTracking().ToList();
+    }
+
+    public Pasajero? ObtenerPorId(int Id)
+    {
+        return context.Pasajeros.AsNoTracking().FirstOrDefault(p => p.Id == Id);
+    }
+
+    public Pasajero? ObtenerPorDocumento(string documento)
+    {
+        return context.Pasajeros.AsNoTracking().FirstOrDefault(p => p.Documento == documento);
+    }
+
+    public bool Agregar(Pasajero pasajero)
+    {
+        try
+        {
+            // No hace falta calcular el Id: lo genera la base de datos.
+            context.Pasajeros.Add(pasajero);
+            context.SaveChanges(); // acá se ejecuta el INSERT
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            // por ejemplo, documento duplicado (índice único)
+            return false;
+        }
+    }
+
+    public bool Actualizar(Pasajero pasajero)
+    {
+        // Se trae el pasajero "seguido" por EF (sin AsNoTracking), con su Pasaje.
+        Pasajero? existente = context.Pasajeros.FirstOrDefault(p => p.Id == pasajero.Id);
+        if (existente == null)
+        {
+            return false; // No se encontró el pasajero a actualizar
+        }
+
+        try
+        {
+            // Copia los datos simples (Nombre, Apellido, etc.) al pasajero de la base.
+            context.Entry(existente).CurrentValues.SetValues(pasajero);
+            // Al reemplazar el Pasaje, EF decide qué hacer en la tabla Pasajes:
+            // INSERT si antes no tenía, UPDATE si ya tenía, DELETE si ahora es null.
+            existente.Pasaje = pasajero.Pasaje;
+
+            // Sincroniza equipajes: se reemplaza la colección completa.
+            // EF con OwnsMany necesita que se manipule la colección rastreada.
+            existente.eliminarTodosLosEquipajes();
+            foreach (var eq in pasajero.getEquipajes())
+            {
+                existente.agregarEquipaje(new Equipaje(eq.PesoKg, eq.Id));
+            }
+
+            context.SaveChanges(); // acá se ejecutan los UPDATE/INSERT/DELETE
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            return false;
+        }
+    }
+
+    public bool Eliminar(int id)
+    {
+        Pasajero? pasajero = context.Pasajeros.Find(id);
+        if (pasajero == null)
+        {
+            return false; // No se encontró el pasajero a eliminar
+        }
+
+        context.Pasajeros.Remove(pasajero);
+        context.SaveChanges(); // acá se ejecuta el DELETE
+        return true;
+    }
+}
+
+
+
+================================================
+FILE: API/Servicios/CheckInService.cs
+================================================
+using CheckInApi.Modelos;
+using CheckInApi.Modelos.Exceptions;
+
+public class CheckInService
+{
+    private readonly IPasajeroRepository repositorio;
+
+    public CheckInService(IPasajeroRepository repositorio)
+    {
+        this.repositorio = repositorio;
+    }
+
+    public Pasaje? ObtenerPasaje(int idpasajero)
+    {
+        Pasajero? pasajero = repositorio.ObtenerPorId(idpasajero);
+        if (pasajero == null)
+        {
+            return null;
+        }
+        return pasajero.Pasaje;
+    }
+    
+    public (bool exito, string mensaje) AgregarPasaje(int idpasajero, PasajeRequest datos)
+    {
+        Pasajero? pasajero = repositorio.ObtenerPorId(idpasajero);
+        if (pasajero == null)
+        {
+            return (false, "Error al agregar el pasaje a un pasajero inexistente.");
+        }
+        Pasaje nuevo;
+        try
+        {
+            // Intenta crear un nuevo pasaje
+            nuevo = new Pasaje(
+                datos.TipoVuelo ?? string.Empty,
+                datos.TipoTarifa ?? string.Empty,
+                datos.NroVuelo ?? string.Empty
+            );
+        }
+        catch (DatosInvalidosException ex )
+        {
+            // Manejar la excepción según sea necesario, por ejemplo, registrarla o devolver un mensaje de error.
+            return (false, ex.Message);
+        }
+
+        pasajero.Pasaje = nuevo;
+        bool exito = repositorio.Actualizar(pasajero);
+        if (!exito)
+        {
+            return (false, "Error al actualizar el pasajero con el nuevo pasaje.");
+        }
+        else
+        {
+            return (true, "Pasaje agregado correctamente al pasajero.");
+        }
+    }
+
+    public (bool exito, string mensaje) ActualizarPasaje(int idpasajero, PasajeRequest datos)
+    {
+        // Contacta con la interfaz de repositorio y ejecuta ObtenerPorId
+        Pasajero? pasajero = repositorio.ObtenerPorId(idpasajero);
+        if (pasajero == null)
+        {
+            return (false, "Error al actualizar el pasaje de un pasajero inexistente.");
+        }
+        if (pasajero.Pasaje == null)
+        {
+            return (false, "El pasajero no tiene un pasaje existente para actualizar.");
+        }
+
+        try
+        {
+            // Intentamos crear el pasaje actualizado con los nuevos datos
+            Pasaje pasajeActualizado = new Pasaje(
+                datos.TipoVuelo ?? string.Empty,
+                datos.TipoTarifa ?? string.Empty,
+                datos.NroVuelo ?? string.Empty
+            );
+            pasajero.Pasaje = pasajeActualizado;
+            
+            // El nuevo pasaje cambia las reglas de peso y cantidad: los equipajes actuales dejan de ser válidos.
+            pasajero.eliminarTodosLosEquipajes();
+        }
+        catch (DatosInvalidosException ex)
+        {
+            return (false, ex.Message);
+        }
+
+        bool exito = repositorio.Actualizar(pasajero);
+        if (!exito)
+        {
+            return (false, "Error al actualizar el pasaje del pasajero.");
+        }
+        else
+        {
+            return (true, "Pasaje actualizado correctamente del pasajero. Se eliminaron los equipajes existentes.");
+        }
+    }
+
+    public (bool exito, string mensaje) EliminarPasaje(int idpasajero)
+    {
+        Pasajero? pasajero = repositorio.ObtenerPorId(idpasajero);
+        if (pasajero == null)
+        {
+            return (false, "Error al eliminar el pasaje de un pasajero inexistente.");
+        }
+        if (pasajero.Pasaje == null)
+        {
+            return (false, "El pasajero no tiene un pasaje existente para eliminar.");
+        }
+
+        pasajero.Pasaje = null;
+        // Sin pasaje no hay reglas de equipaje válidas: se eliminan junto con él.
+        pasajero.eliminarTodosLosEquipajes();
+        bool exito = repositorio.Actualizar(pasajero);
+        if (!exito)
+        {
+            return (false, "Error al eliminar el pasaje del pasajero.");
+        }
+        else
+        {
+            return (true, "Pasaje eliminado correctamente del pasajero. Se eliminaron los equipajes existentes.");
+        }
+    }
+}
+
+
+================================================
+FILE: API/Servicios/EquipajeService.cs
+================================================
+using CheckInApi.Modelos;
+using CheckInApi.Modelos.Exceptions;
+
+public class EquipajeService
+{
+    private readonly IPasajeroRepository repositorio;
+
+    public EquipajeService(IPasajeroRepository repositorio)
+    {
+        this.repositorio = repositorio;
+    }
+
+    public List<Equipaje>? ObtenerEquipaje(int idpasajero)
+    {
+        Pasajero? pasajero = repositorio.ObtenerPorId(idpasajero);
+        if (pasajero == null)
+        {
+            return null;
+        }
+        return pasajero?.getEquipajes();
+    }
+
+    public (bool exito, string mensaje) AgregarEquipaje(int idpasajero, EquipajeRequest datos)
+    {
+        Pasajero? pasajero = repositorio.ObtenerPorId(idpasajero);
+        if (pasajero == null)
+        {
+            return (false, "Error al agregar el equipaje a un pasajero inexistente.");
+        }
+        try
+        {
+            // Intenta crear un equipaje
+            Equipaje nuevo = new Equipaje(datos.Peso);
+            pasajero.agregarEquipaje(nuevo);
+        }
+        catch (DatosInvalidosException ex)
+        {
+            // Manejar la excepción según sea necesario, por ejemplo, registrarla o devolver un mensaje de error.
+            return (false, ex.Message);
+        }
+
+        bool exito = repositorio.Actualizar(pasajero);
+        if (!exito)
+        {
+            return (false, "Error al actualizar el pasajero con el nuevo equipaje.");
+        }
+        else
+        {
+            return (true, "Equipaje agregado correctamente al pasajero.");
+        }
+
+    }
+
+    public (bool exito, string mensaje) EliminarEquipaje(int idpasajero, int idEquipaje)
+    {
+        Pasajero? pasajero = repositorio.ObtenerPorId(idpasajero);
+        if (pasajero == null)
+        {
+            return (false, "Error al eliminar el equipaje de un pasajero inexistente.");
+        }
+
+        Equipaje? equipajeExistente = pasajero.getEquipajes().FirstOrDefault(e => e.Id == idEquipaje);
+        if (equipajeExistente == null)
+        {
+            return (false, "Error al eliminar el equipaje: no se encontró el equipaje especificado.");
+        }
+
+        pasajero.eliminarEquipaje(equipajeExistente);
+
+        bool exito = repositorio.Actualizar(pasajero);
+        if (!exito)
+        {
+            return (false, "Error al actualizar el pasajero después de eliminar el equipaje.");
+        }
+        else
+        {
+            return (true, "Equipaje eliminado correctamente del pasajero.");
+        }
+    }
+    
+
+    public (bool exito, string mensaje) ActualizarEquipaje(int idpasajero, int idEquipaje, EquipajeRequest datos)
+    {
+        Pasajero? pasajero = repositorio.ObtenerPorId(idpasajero);
+        if (pasajero == null)
+        {
+            return (false, "Error al actualizar el equipaje de un pasajero inexistente.");
+        }
+
+        Equipaje? equipajeExistente = pasajero.getEquipajes().FirstOrDefault(e => e.Id == idEquipaje);
+        if (equipajeExistente == null)
+        {
+            return (false, "Error al actualizar el equipaje: no se encontró el equipaje especificado.");
+        }
+
+        try
+        {
+            pasajero.actualizarPesoEquipaje(equipajeExistente, datos.Peso);
+        }
+        catch (DatosInvalidosException ex)
+        {
+            // Manejar la excepción según sea necesario, por ejemplo, registrarla o devolver un mensaje de error.
+            return (false, ex.Message);
+        }
+
+        bool exito = repositorio.Actualizar(pasajero);
+        if (!exito)
+        {
+            return (false, "Error al actualizar el pasajero con el equipaje modificado.");
+        }
+        else
+        {
+            return (true, "Equipaje actualizado correctamente del pasajero.");
+        }
+    }
+}  
+
+
+
+================================================
+FILE: API/Servicios/PasajeroService.cs
+================================================
+using CheckInApi.Modelos;
+using CheckInApi.Modelos.Exceptions;
+
+public class PasajeroService
+{
+    private readonly IPasajeroRepository repositorio;
+
+    public PasajeroService(IPasajeroRepository repositorio)
+    {
+        // este constructor inyecta la dependencia del repositorio de pasajeros
+        this.repositorio = repositorio;
+    }
+
+    public List<Pasajero> ObtenerTodos()
+    {
+        return repositorio.ObtenerTodos();
+    }
+
+    public Pasajero? ObtenerPorDocumento(string documento)
+    {
+        return repositorio.ObtenerPorDocumento(documento);
+    }
+
+    public Pasajero? ObtenerPorId(int id)
+    {
+        return repositorio.ObtenerPorId(id);
+    }
+
+    // Service intenta agregar crear un nuevo pasajero
+    public (bool exito, string mensaje) Agregar(PasajeroRequest pasajero)
+    {
+        string documento = pasajero.Documento ?? string.Empty;
+        // Se valida que el documento no esté vacío al crear
+        Pasajero nuevoPasajero;
+        try
+        {
+            // El modelo de pasajero ya tiene algunas validaciones
+            nuevoPasajero = new Pasajero(
+                pasajero.Nombre ?? string.Empty,
+                pasajero.Apellido ?? string.Empty,
+                documento,
+                pasajero.PasajeroFrecuente ?? string.Empty
+            );
+        }
+        catch (DatosInvalidosException ex)
+        {
+            return (false, $"Error al crear el pasajero: {ex.Message}");
+        };
+
+        // Validación para evitar duplicados por documento
+        if (repositorio.ObtenerPorDocumento(documento) != null)
+        {
+            // logica de control de duplicados x documento
+            return (false, "Ya existe un pasajero con el mismo documento.");
+        }
+
+        bool exito = repositorio.Agregar(nuevoPasajero);
+        if (!exito)
+        {
+            return (false, "Error al agregar el pasajero al repositorio.");
+        }
+        return (true, "Pasajero agregado exitosamente.");
+    }
+
+    public (bool exito, string mensaje) Actualizar(int Id, PasajeroRequest pasajero)
+    {
+        string documento = pasajero.Documento ?? string.Empty;
+        // Contacta con la interfaz de repositorio y ejecuta ObtenerPorDocumento 
+        Pasajero? pasajeroExistente = repositorio.ObtenerPorDocumento(documento);
+        if (pasajeroExistente == null && pasajeroExistente?.Id != Id)
+        {
+            return (false, "No existe un pasajero con el documento proporcionado.");
+        }
+
+        Pasajero pasajeroActualizado;
+        try
+        {
+            // Intentamos crear nuevo pasajero
+            pasajeroActualizado = new Pasajero(
+                pasajero.Nombre ?? string.Empty,
+                pasajero.Apellido ?? string.Empty,
+                pasajero.Documento ?? string.Empty,
+                pasajero.PasajeroFrecuente ?? string.Empty,
+                Id
+            );
+        }
+        catch (DatosInvalidosException ex)
+        {
+            return (false, $"Error al actualizar el pasajero: {ex.Message}");
+        }
+        bool exito = repositorio.Actualizar(pasajeroActualizado);
+        if (!exito)
+        {
+            return (false, "Error al actualizar el pasajero en el repositorio.");
+        }
+        return (true, "Pasajero actualizado exitosamente.");
+    }
+
+    public (bool exito, string mensaje) Eliminar(int id)
+    {
+        if (repositorio.ObtenerPorId(id) == null)
+        {
+            return (false, "No existe un pasajero con el ID proporcionado.");
+        }
+
+        bool exito = repositorio.Eliminar(id);
+        if (!exito)
+        {
+            return (false, "Error al eliminar el pasajero del repositorio.");
+        }
+        return (true, "Pasajero eliminado exitosamente.");
+    }
+
+}
+
+
+
+================================================
+FILE: Web/README.md
+================================================
+# CheckInWeb
+
+Interfaz web para administrar los pasajeros de la aerolínea, como parte del proyecto #2 de teoría de SL2. Consume la API del proyecto #1 ([CheckInApi](../CheckInApi/)) y permite listar, buscar, crear, modificar y eliminar pasajeros, y cargar el pasaje de cada uno.
+
+Está hecha con **Blazor Server** (.NET 10): las páginas se escriben en archivos `.razor` que combinan HTML y C#, y se ejecutan en el servidor.
+
+## Requisitos
+
+- .NET SDK 10
+- La API `CheckInApi` corriendo (o el modo con datos de ejemplo, ver más abajo)
+
+## Ejecutar
+
+Se necesitan **dos terminales**, una para cada proyecto.
+
+1. Iniciar la API (desde la carpeta `CheckInApi`):
+
+   ```bash
+   dotnet run --launch-profile http
+   ```
+
+   Queda disponible en `http://localhost:5129`.
+
+2. Iniciar la aplicación web (desde la carpeta `CheckInWeb`):
+
+   ```bash
+   dotnet run
+   ```
+
+   Se abre en `http://localhost:5200`.
+
+Si la API no está corriendo, la web arranca igual pero muestra el mensaje *"No se pudo conectar con el servidor"*.
+
+### Trabajar sin la API (datos de ejemplo)
+
+Para probar las pantallas sin levantar la API, cambiar en `appsettings.json`:
+
+```json
+"Api": {
+  "UsarDatosDeEjemplo": true
+}
+```
+
+Los datos quedan en memoria y se pierden al cerrar la aplicación.
+
+### Cambiar la dirección de la API
+
+La URL se configura en `appsettings.Development.json` (`Api:BaseUrl`). También se puede indicar con la variable de entorno `Api__BaseUrl`. Si la URL falta o no es válida, la aplicación se detiene al arrancar con un mensaje que lo explica.
+
+## Pantallas
+
+| Dirección | Pantalla |
+| --- | --- |
+| `/` | Inicio, con un resumen: total de pasajeros, con pasaje y sin pasaje. |
+| `/pasajeros` | Lista de pasajeros con buscador (por nombre, apellido o documento). |
+| `/pasajeros/nuevo` | Formulario de alta. |
+| `/pasajeros/{id}` | Detalle: editar datos, cargar o cambiar el pasaje, eliminar. |
+
+## Estructura del proyecto
+
+```
+CheckInWeb/
+├── Program.cs                 Configuración: qué servicio se usa y cómo se conecta a la API
+├── appsettings*.json          Configuración (URL de la API, modo datos de ejemplo)
+├── Models/                    Clases de datos
+│   ├── Pasajero.cs            Lo que devuelve la API (Pasajero y Pasaje)
+│   ├── DatosPasajero.cs       Lo que completa el usuario en el formulario del pasajero
+│   └── DatosPasaje.cs         Lo que completa el usuario en el formulario del pasaje
+├── Services/                  Acceso a los datos
+│   ├── IPasajeroService.cs    Interfaz: lo que las páginas pueden pedir
+│   ├── PasajeroApiClient.cs   Implementación que llama a la API por HTTP
+│   ├── PasajeroServiceFalso.cs Implementación con datos de ejemplo en memoria
+│   ├── ResultadoApi.cs        Resultado de cada operación (éxito + mensaje)
+│   └── ApiOptions.cs          Configuración de la URL de la API
+├── Components/
+│   ├── Pages/                 Una página por pantalla (tienen @page)
+│   ├── Shared/                Componentes reutilizables (formularios, tarjeta, alerta...)
+│   └── Layout/                Estructura común: encabezado, menú y pie
+└── wwwroot/app.css            Estilos generales
+```
+
+Cada componente puede tener su propio archivo `.razor.css`; esos estilos solo se aplican a ese componente.
+
+## Ideas principales
+
+**Las páginas no saben que existe HTTP.** Dependen de la interfaz `IPasajeroService`. En `Program.cs` se decide qué implementación usar (la que llama a la API o la de datos de ejemplo). Es la misma idea que en la API con `IPasajeroRepository`.
+
+**Las operaciones devuelven un `ResultadoApi`, no excepciones.** Cada llamada responde si salió bien y un mensaje. El mensaje de error es el texto que devuelve la API (por ejemplo, *"Ya existe un pasajero con el mismo documento."*), y la página solo lo muestra.
+
+**Los componentes reciben datos por parámetros y avisan con eventos.** Por ejemplo, `FormularioPasajero` valida los campos y, cuando están bien, avisa con `AlGuardar`. La página que lo usa decide qué hacer (crear o modificar). Por eso el mismo formulario sirve para las dos cosas.
+
+**Validación en dos lugares.** El formulario valida lo básico (`[Required]`) para avisar antes de enviar, pero la API es la que decide: si rechaza algo, se muestra su mensaje.
+
+## Relación con la API
+
+| Acción en la web | Pedido a la API |
+| --- | --- |
+| Ver la lista | `GET /api/Pasajero` |
+| Ver el detalle | `GET /api/Pasajero/{id}` |
+| Registrar pasajero | `POST /api/Pasajero` |
+| Editar datos | `PUT /api/Pasajero/{id}` |
+| Eliminar | `DELETE /api/Pasajero/{id}` |
+| Cargar o cambiar el pasaje | `POST /api/Pasaje/{id}` |
+
+## Limitaciones conocidas
+
+- Al modificar un pasajero, la API borra su pasaje. La web lo compensa volviendo a enviar el pasaje después de guardar los datos (ver `GuardarPasajero` en `PasajeroDetalle.razor`).
+- El documento no se puede cambiar al editar, porque la API lo usa para encontrar al pasajero.
+- La API no devuelve el `id` del pasajero recién creado, así que después del alta se vuelve a la lista.
+- El equipaje existe en el modelo de la API pero no tiene endpoints, así que la web no lo muestra.
+
+
+
+================================================
+FILE: Web/appsettings.Development.json
+================================================
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "Api": {
+    "BaseUrl": "http://localhost:5129"
+  }
+}
+
+
+
+================================================
+FILE: Web/appsettings.json
+================================================
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "Api": {
+    "BaseUrl": "",
+    "UsarDatosDeEjemplo": false
+  }
+}
+
+
+
+================================================
+FILE: Web/CheckInWeb.csproj
+================================================
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+
+</Project>
+
+
+
+================================================
+FILE: Web/Program.cs
+================================================
+using CheckInWeb.Components;
+using CheckInWeb.Services;
+using Microsoft.Extensions.Options;
+
+// ============================================================================
+// CheckInWeb: interfaz web (Blazor Server) para la API CheckInApi.
+//
+// Recorrido de un pedido:
+//   Página (.razor) --> IPasajeroService --> PasajeroApiClient --> HTTP --> CheckInApi
+//
+// Las páginas solo conocen la interfaz IPasajeroService. Acá, en un único lugar, se
+// decide qué implementación se usa:
+//   - PasajeroApiClient:   habla con la API real (lo normal).
+//   - PasajeroServiceFalso: datos de ejemplo en memoria, para trabajar sin la API.
+// Cambiar de una a otra no requiere tocar ninguna página (inyección de dependencias).
+// ============================================================================
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Blazor Server: los componentes se ejecutan en el servidor y el navegador recibe los
+// cambios por una conexión permanente (SignalR). Por eso el código C# de las páginas
+// puede llamar directo a la API sin preocuparse por CORS.
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+// ---- De dónde salen los datos de pasajeros ----
+if (builder.Configuration.GetValue<bool>("Api:UsarDatosDeEjemplo"))
+{
+    // Modo demostración: no hace falta tener la API corriendo
+    builder.Services.AddSingleton<IPasajeroService, PasajeroServiceFalso>();
+}
+else
+{
+    // La URL de la API sale de la configuración (appsettings.json, appsettings.{Entorno}.json
+    // o la variable de entorno Api__BaseUrl). Si falta o no es una URL, la aplicación
+    // se detiene al arrancar con un mensaje claro, en lugar de fallar en el primer pedido.
+    builder.Services
+        .AddOptions<ApiOptions>()
+        .Bind(builder.Configuration.GetSection(ApiOptions.Seccion))
+        .ValidateDataAnnotations()
+        .ValidateOnStart();
+
+    builder.Services.AddHttpClient<IPasajeroService, PasajeroApiClient>((servicios, http) =>
+    {
+        ApiOptions opciones = servicios.GetRequiredService<IOptions<ApiOptions>>().Value;
+        http.BaseAddress = new Uri(opciones.BaseUrl.TrimEnd('/') + "/");
+        http.Timeout = TimeSpan.FromSeconds(10);
+    });
+}
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+// Los archivos estáticos (CSS, imágenes) se atienden ANTES de elegir la página. Si no, la
+// página "{*ruta}" (que acepta cualquier dirección) respondería también a /app.css.
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAntiforgery();
+
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+
+app.Run();
+
+
+
+================================================
+FILE: Web/Components/_Imports.razor
+================================================
+@* Los "@using" de este archivo valen para todos los .razor: no hace falta repetirlos en cada página. *@
+@using System.Net.Http
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.JSInterop
+@using CheckInWeb
+@using CheckInWeb.Components
+@using CheckInWeb.Components.Shared
+@using CheckInWeb.Models
+@using CheckInWeb.Services
+
+
+
+================================================
+FILE: Web/Components/App.razor
+================================================
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="CheckInWeb.styles.css" />
+    <HeadOutlet @rendermode="Modo" />
+</head>
+
+<body>
+    <Routes @rendermode="Modo" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+
+</html>
+
+@code {
+    // Sin prerenderizado: cada página pide sus datos una sola vez, ya en modo interactivo.
+    // (Con prerenderizado, OnInitializedAsync se ejecuta dos veces y la API recibe dos pedidos.)
+    private static readonly IComponentRenderMode Modo = new InteractiveServerRenderMode(prerender: false);
+}
+
+
+
+================================================
+FILE: Web/Components/Routes.razor
+================================================
+@*
+    El Router busca la página cuyo @page coincide con la dirección pedida y la dibuja dentro
+    de MainLayout. Las direcciones que no coinciden con ninguna caen en NoEncontrado.razor.
+*@
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>
+
+
+
+================================================
+FILE: Web/Components/Layout/MainLayout.razor
+================================================
+@*
+    Estructura común a todas las páginas: encabezado con menú, contenido (@Body) y pie.
+    "blazor-error-ui" es el aviso que Blazor muestra si algo falla del lado del servidor.
+*@
+@inherits LayoutComponentBase
+
+<div class="app">
+    <header class="encabezado">
+        <a class="marca" href="/"><span class="marca-icono" aria-hidden="true">✈</span> CheckIn</a>
+        <NavMenu />
+    </header>
+
+    <main class="contenido">
+        @Body
+    </main>
+
+    <footer class="pie">CheckIn · Seminario de Lenguajes II</footer>
+</div>
+
+<div id="blazor-error-ui">
+    Ocurrió un error inesperado.
+    <a href="" class="reload">Recargar</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+
+
+================================================
+FILE: Web/Components/Layout/MainLayout.razor.css
+================================================
+.app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.encabezado {
+    background: var(--color-oscuro);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.75rem 1.5rem;
+    flex-wrap: wrap;
+}
+
+.marca {
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+    letter-spacing: 0.02em;
+}
+
+.marca-icono {
+    color: var(--color-acento);
+    margin-right: 0.25rem;
+}
+
+.contenido {
+    flex: 1;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+}
+
+.pie {
+    text-align: center;
+    color: var(--color-texto-suave);
+    font-size: 0.85rem;
+    padding: 1rem;
+    border-top: 1px solid var(--color-borde);
+}
+
+#blazor-error-ui {
+    background: #fff3cd;
+    color: #4a3b00;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
+
+
+
+================================================
+FILE: Web/Components/Layout/NavMenu.razor
+================================================
+@*
+    NavLink es un <a> que agrega la clase "active" cuando la dirección actual coincide.
+    Match="All" exige coincidencia exacta (si no, "Pasajeros" quedaría marcado en /pasajeros/nuevo).
+*@
+<nav class="menu">
+    <NavLink class="menu-link" href="" Match="NavLinkMatch.All">Inicio</NavLink>
+    <NavLink class="menu-link" href="pasajeros" Match="NavLinkMatch.All">Pasajeros</NavLink>
+    <NavLink class="menu-link" href="pasajeros/nuevo">Nuevo pasajero</NavLink>
+</nav>
+
+
+
+================================================
+FILE: Web/Components/Layout/NavMenu.razor.css
+================================================
+.menu {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+}
+
+/* NavLink es un componente: ::deep permite estilizar el <a> que genera */
+.menu ::deep .menu-link {
+    color: #c9d3e0;
+    text-decoration: none;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.95rem;
+}
+
+.menu ::deep .menu-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+/* NavLink agrega la clase "active" al enlace de la página actual */
+.menu ::deep .menu-link.active {
+    background: var(--color-primario);
+    color: #fff;
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/Error.razor
+================================================
+@page "/Error"
+@* Página genérica para errores no controlados (se configura en Program.cs, fuera de Development). *@
+@using System.Diagnostics
+
+<PageTitle>Error</PageTitle>
+
+<h1>Ocurrió un error</h1>
+<p>No se pudo procesar el pedido. Vuelva a intentarlo o regrese al <a href="/">inicio</a>.</p>
+
+@if (ShowRequestId)
+{
+    <p><small>Id del pedido: <code>@RequestId</code></small></p>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/Home.razor
+================================================
+@page "/"
+@*
+    Página de inicio. Muestra un resumen con tres números calculados a partir de la lista
+    de pasajeros. Es el ejemplo más simple del patrón que repiten todas las páginas:
+      1. "@inject" pide el servicio (no se crea con "new": lo entrega Program.cs).
+      2. OnInitializedAsync pide los datos al abrir la página.
+      3. Mientras tanto se muestra <Cargando />; si falla, una <Alerta /> con el mensaje.
+*@
+@inject IPasajeroService Servicio
+
+<PageTitle>CheckIn</PageTitle>
+
+<section class="hero">
+    <h1>CheckIn de pasajeros</h1>
+    <p>Registre pasajeros, cargue su pasaje y consulte el estado de cada uno.</p>
+    <div class="fila-acciones">
+        <a class="btn btn-primario" href="pasajeros/nuevo">Registrar pasajero</a>
+        <a class="btn btn-secundario" href="pasajeros">Ver pasajeros</a>
+    </div>
+</section>
+
+@if (cargando)
+{
+    <Cargando />
+}
+else if (error is not null)
+{
+    <Alerta Tipo="TipoAlerta.Error">@error</Alerta>
+}
+else
+{
+    <section class="resumen">
+        <Metrica Titulo="Pasajeros registrados" Valor="total" />
+        <Metrica Titulo="Con pasaje" Valor="conPasaje" />
+        <Metrica Titulo="Sin pasaje" Valor="total - conPasaje" />
+    </section>
+}
+
+@code {
+    private bool cargando = true;
+    private string? error;
+    private int total;
+    private int conPasaje;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ResultadoApi<List<Pasajero>> resultado = await Servicio.ObtenerTodosAsync();
+
+        if (resultado.Exito)
+        {
+            total = resultado.Valor!.Count;
+            conPasaje = resultado.Valor.Count(p => p.Pasaje is not null);
+        }
+        else
+        {
+            error = resultado.Mensaje;
+        }
+
+        cargando = false;
+    }
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/Home.razor.css
+================================================
+.hero {
+    background: var(--color-oscuro);
+    color: #c9d3e0;
+    border-radius: var(--radio);
+    padding: 2.5rem 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.hero h1 {
+    color: #fff;
+    margin-top: 0;
+}
+
+.resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+}
+
+/* Sobre el fondo oscuro, el botón secundario necesita texto claro para leerse */
+.hero .btn-secundario {
+    color: #fff;
+    border-color: #6fb3b4;
+}
+
+.hero .btn-secundario:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/NoEncontrado.razor
+================================================
+@* "{*ruta}" captura cualquier dirección que no coincida con otra página. Tiene la menor prioridad. *@
+@page "/{*ruta}"
+
+<PageTitle>No encontrado · CheckIn</PageTitle>
+
+<h1>Página no encontrada</h1>
+<p>La dirección <code>/@Ruta</code> no corresponde a ninguna pantalla. Vuelva al <a href="/">inicio</a>.</p>
+
+@code {
+    [Parameter]
+    public string? Ruta { get; set; }
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/PasajeroDetalle.razor
+================================================
+@page "/pasajeros/{Id:int}"
+@*
+    Detalle de un pasajero: ver/editar sus datos, cargar su pasaje y eliminarlo.
+    "{Id:int}" toma el número de la dirección (/pasajeros/3) y lo guarda en la propiedad Id.
+    Es la página más larga porque reúne tres acciones, pero todas siguen el mismo esquema:
+    marcar "guardando", llamar al servicio, y mostrar el mensaje de éxito o de error.
+*@
+@inject IPasajeroService Servicio
+@inject NavigationManager Navegacion
+
+<PageTitle>@(pasajero?.NombreCompleto ?? "Pasajero") · CheckIn</PageTitle>
+
+@if (cargando)
+{
+    <Cargando Texto="Cargando pasajero…" />
+}
+else if (pasajero is null)
+{
+    <Alerta Tipo="TipoAlerta.Error">@errorCarga</Alerta>
+    <a class="btn" href="pasajeros">Volver a la lista</a>
+}
+else
+{
+    <div class="barra">
+        <h1>@pasajero.NombreCompleto</h1>
+        <a class="btn" href="pasajeros">Volver a la lista</a>
+    </div>
+
+    @if (mensaje is not null)
+    {
+        <Alerta Tipo="TipoAlerta.Exito">@mensaje</Alerta>
+    }
+    @if (error is not null)
+    {
+        <Alerta Tipo="TipoAlerta.Error">@error</Alerta>
+    }
+
+    <section class="panel">
+        <h2>Datos del pasajero</h2>
+
+        @if (editando)
+        {
+            <FormularioPasajero Datos="datosPasajero"
+                                DocumentoBloqueado="true"
+                                Guardando="guardando"
+                                TextoBoton="Guardar cambios"
+                                AlGuardar="GuardarPasajero"
+                                AlCancelar="CancelarEdicion" />
+        }
+        else
+        {
+            <dl class="datos">
+                <dt>Documento</dt>
+                <dd>@pasajero.Documento</dd>
+                <dt>Pasajero frecuente</dt>
+                <dd>@(pasajero.EsFrecuente ? pasajero.PasajeroFrecuente : "No")</dd>
+            </dl>
+            <button class="btn" @onclick="Editar">Editar datos</button>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Pasaje</h2>
+
+        @if (pasajero.Pasaje is null)
+        {
+            <p class="suave">Este pasajero todavía no tiene pasaje cargado.</p>
+        }
+        else
+        {
+            <p>
+                <span class="chip chip-primario">@pasajero.Pasaje.TipoVueloTexto</span>
+                Tarifa <strong>@pasajero.Pasaje.TipoTarifa</strong> · Vuelo <strong>@pasajero.Pasaje.NroVuelo</strong>
+            </p>
+        }
+
+        <FormularioPasaje Datos="datosPasaje"
+                          Guardando="guardando"
+                          TextoBoton="@(pasajero.Pasaje is null ? "Cargar pasaje" : "Actualizar pasaje")"
+                          AlGuardar="GuardarPasaje" />
+    </section>
+
+    <section class="panel peligro">
+        <h2>Eliminar pasajero</h2>
+        @if (confirmandoEliminar)
+        {
+            <p>Se elimina el pasajero con su pasaje. Esta acción no se puede deshacer.</p>
+            <div class="fila-acciones">
+                <button class="btn btn-peligro" @onclick="Eliminar" disabled="@guardando">Sí, eliminar</button>
+                <button class="btn" @onclick="() => confirmandoEliminar = false">Cancelar</button>
+            </div>
+        }
+        else
+        {
+            <button class="btn btn-peligro-suave" @onclick="() => confirmandoEliminar = true">Eliminar pasajero</button>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Pasajero? pasajero;
+    private DatosPasajero datosPasajero = new();
+    private DatosPasaje datosPasaje = new();
+
+    private bool cargando = true;
+    private bool guardando;
+    private bool editando;
+    private bool confirmandoEliminar;
+    private string? errorCarga;
+    private string? error;
+    private string? mensaje;
+
+    // Se ejecuta al abrir la página y también si cambia el Id de la ruta
+    protected override async Task OnParametersSetAsync() => await Cargar();
+
+    private async Task Cargar()
+    {
+        cargando = true;
+        errorCarga = null;
+        editando = false;
+        confirmandoEliminar = false;
+
+        ResultadoApi<Pasajero> resultado = await Servicio.ObtenerPorIdAsync(Id);
+        if (resultado.Exito)
+        {
+            pasajero = resultado.Valor!;
+            datosPasaje = pasajero.Pasaje is null ? new DatosPasaje() : DatosPasaje.Desde(pasajero.Pasaje);
+        }
+        else
+        {
+            pasajero = null;
+            errorCarga = resultado.Mensaje;
+        }
+
+        cargando = false;
+    }
+
+    private void Editar()
+    {
+        datosPasajero = DatosPasajero.Desde(pasajero!);
+        mensaje = null;
+        error = null;
+        editando = true;
+    }
+
+    private void CancelarEdicion() => editando = false;
+
+    private async Task GuardarPasajero()
+    {
+        Pasaje? pasajeActual = pasajero!.Pasaje;
+
+        await Guardar(async () =>
+        {
+            ResultadoApi resultado = await Servicio.ModificarAsync(Id, datosPasajero);
+
+            // La API de la clase 2 borra el pasaje al modificar al pasajero, así que se vuelve
+            // a enviar. Si algún día la API lo conserva, este bloque ya no hace falta.
+            if (resultado.Exito && pasajeActual is not null)
+                resultado = await Servicio.GuardarPasajeAsync(Id, DatosPasaje.Desde(pasajeActual));
+
+            return resultado;
+        }, "Los datos del pasajero se guardaron.");
+    }
+
+    private async Task GuardarPasaje()
+    {
+        await Guardar(
+            () => Servicio.GuardarPasajeAsync(Id, datosPasaje),
+            "El pasaje se guardó.");
+    }
+
+    // Lo común de las dos acciones: avisar que se está guardando, ejecutar, y mostrar el resultado
+    private async Task Guardar(Func<Task<ResultadoApi>> accion, string mensajeExito)
+    {
+        guardando = true;
+        mensaje = null;
+        error = null;
+
+        ResultadoApi resultado = await accion();
+        guardando = false;
+
+        if (resultado.Exito)
+        {
+            await Cargar();
+            mensaje = mensajeExito;
+        }
+        else
+        {
+            error = resultado.Mensaje;
+        }
+    }
+
+    private async Task Eliminar()
+    {
+        guardando = true;
+        ResultadoApi resultado = await Servicio.EliminarAsync(Id);
+        guardando = false;
+
+        if (resultado.Exito)
+            Navegacion.NavigateTo("pasajeros");
+        else
+            error = resultado.Mensaje;
+    }
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/PasajeroDetalle.razor.css
+================================================
+.barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.barra h1 {
+    margin: 0;
+}
+
+.datos {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.35rem 1rem;
+    margin: 0 0 1rem;
+}
+
+.datos dt {
+    color: var(--color-texto-suave);
+}
+
+.datos dd {
+    margin: 0;
+}
+
+.suave {
+    color: var(--color-texto-suave);
+}
+
+.peligro {
+    border-color: #efb4ad;
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/PasajeroNuevo.razor
+================================================
+@page "/pasajeros/nuevo"
+@*
+    Alta de un pasajero. La página solo coordina: el formulario (<FormularioPasajero />)
+    valida los campos y avisa con AlGuardar; acá se llama al servicio y se decide qué hacer
+    con el resultado (volver a la lista o mostrar el error que devolvió la API).
+*@
+@inject IPasajeroService Servicio
+@inject NavigationManager Navegacion
+
+<PageTitle>Nuevo pasajero · CheckIn</PageTitle>
+
+<h1>Nuevo pasajero</h1>
+
+@if (error is not null)
+{
+    <Alerta Tipo="TipoAlerta.Error">@error</Alerta>
+}
+
+<div class="panel">
+    <FormularioPasajero Datos="datos"
+                        Guardando="guardando"
+                        TextoBoton="Registrar pasajero"
+                        AlGuardar="Guardar"
+                        AlCancelar="Cancelar" />
+</div>
+
+@code {
+    private readonly DatosPasajero datos = new();
+    private bool guardando;
+    private string? error;
+
+    private async Task Guardar()
+    {
+        guardando = true;
+        error = null;
+
+        ResultadoApi resultado = await Servicio.CrearAsync(datos);
+        guardando = false;
+
+        if (resultado.Exito)
+            Navegacion.NavigateTo("pasajeros"); // la API no devuelve el Id del nuevo pasajero
+        else
+            error = resultado.Mensaje;
+    }
+
+    private void Cancelar() => Navegacion.NavigateTo("pasajeros");
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/Pasajeros.razor
+================================================
+@page "/pasajeros"
+@*
+    Lista de pasajeros con buscador. Cada pasajero se dibuja con el componente
+    <PasajeroTarjeta />, que avisa con un evento (AlEliminar) cuando el usuario confirma
+    la eliminación: la tarjeta no llama a la API, lo hace esta página.
+
+    El filtro se aplica en memoria sobre la lista ya descargada (la API no tiene búsqueda).
+    "@bind:event=oninput" actualiza el filtro con cada tecla, no al salir del campo.
+*@
+@inject IPasajeroService Servicio
+
+<PageTitle>Pasajeros · CheckIn</PageTitle>
+
+<div class="barra">
+    <h1>Pasajeros</h1>
+    <a class="btn btn-primario" href="pasajeros/nuevo">Nuevo pasajero</a>
+</div>
+
+@if (cargando)
+{
+    <Cargando Texto="Cargando pasajeros…" />
+}
+else if (errorCarga is not null)
+{
+    <Alerta Tipo="TipoAlerta.Error">@errorCarga</Alerta>
+    <button class="btn" @onclick="Cargar">Reintentar</button>
+}
+else
+{
+    @if (mensaje is not null)
+    {
+        <Alerta Tipo="TipoAlerta.Exito">@mensaje</Alerta>
+    }
+    @if (errorAccion is not null)
+    {
+        <Alerta Tipo="TipoAlerta.Error">@errorAccion</Alerta>
+    }
+
+    <div class="campo buscador">
+        <label for="buscar">Buscar</label>
+        <input id="buscar" type="search" placeholder="Nombre, apellido o documento"
+               @bind="filtro" @bind:event="oninput" />
+    </div>
+
+    @if (Filtrados.Count == 0)
+    {
+        <Alerta>
+            @(pasajeros.Count == 0 ? "Todavía no hay pasajeros registrados." : "Ningún pasajero coincide con la búsqueda.")
+        </Alerta>
+    }
+    else
+    {
+        <div class="grilla">
+            @foreach (Pasajero pasajero in Filtrados)
+            {
+                <PasajeroTarjeta @key="pasajero.Id" Pasajero="pasajero" AlEliminar="Eliminar" />
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<Pasajero> pasajeros = new();
+    private bool cargando = true;
+    private string? errorCarga;
+    private string? errorAccion;
+    private string? mensaje;
+    private string filtro = "";
+
+    private List<Pasajero> Filtrados => string.IsNullOrWhiteSpace(filtro)
+        ? pasajeros
+        : pasajeros.Where(p =>
+                p.NombreCompleto.Contains(filtro, StringComparison.OrdinalIgnoreCase) ||
+                p.Documento.Contains(filtro, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    protected override async Task OnInitializedAsync() => await Cargar();
+
+    private async Task Cargar()
+    {
+        cargando = true;
+        errorCarga = null;
+
+        ResultadoApi<List<Pasajero>> resultado = await Servicio.ObtenerTodosAsync();
+        if (resultado.Exito)
+            pasajeros = resultado.Valor!;
+        else
+            errorCarga = resultado.Mensaje;
+
+        cargando = false;
+    }
+
+    private async Task Eliminar(Pasajero pasajero)
+    {
+        mensaje = null;
+        errorAccion = null;
+
+        ResultadoApi resultado = await Servicio.EliminarAsync(pasajero.Id);
+        if (resultado.Exito)
+        {
+            pasajeros.Remove(pasajero);
+            mensaje = $"Se eliminó a {pasajero.NombreCompleto}.";
+        }
+        else
+        {
+            errorAccion = resultado.Mensaje;
+        }
+    }
+}
+
+
+
+================================================
+FILE: Web/Components/Pages/Pasajeros.razor.css
+================================================
+.barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.barra h1 {
+    margin: 0;
+}
+
+.buscador {
+    max-width: 420px;
+}
+
+.grilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/Alerta.razor
+================================================
+@*
+    Caja de mensaje reutilizable. Uso: <Alerta Tipo="TipoAlerta.Error">texto</Alerta>
+    Lo que se escribe entre las etiquetas llega en ChildContent.
+*@
+<div class="alerta @Clase" role="@(Tipo == TipoAlerta.Error ? "alert" : "status")">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter]
+    public TipoAlerta Tipo { get; set; } = TipoAlerta.Info;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string Clase => Tipo switch
+    {
+        TipoAlerta.Exito => "alerta-exito",
+        TipoAlerta.Error => "alerta-error",
+        _ => "alerta-info"
+    };
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/Alerta.razor.css
+================================================
+.alerta {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radio);
+    border: 1px solid;
+    margin-bottom: 1rem;
+}
+
+.alerta-info {
+    background: #e6f1f1;
+    border-color: #a9cfd0;
+    color: #0b4f51;
+}
+
+.alerta-exito {
+    background: #e7f4e8;
+    border-color: #a8d3ab;
+    color: #1d5a22;
+}
+
+.alerta-error {
+    background: #fbe9e7;
+    border-color: #efb4ad;
+    color: #8c1d14;
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/Cargando.razor
+================================================
+@* Indicador "Cargando…" que se muestra mientras se espera la respuesta de la API. *@
+<div class="cargando" role="status">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>@Texto</span>
+</div>
+
+@code {
+    [Parameter]
+    public string Texto { get; set; } = "Cargando…";
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/Cargando.razor.css
+================================================
+.cargando {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--color-texto-suave);
+    padding: 1.5rem 0;
+}
+
+.spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 3px solid var(--color-borde);
+    border-top-color: var(--color-primario);
+    border-radius: 50%;
+    animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+    to { transform: rotate(360deg); }
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/FormularioPasaje.razor
+================================================
+@*
+    Formulario del pasaje. Las opciones de los desplegables son los códigos que acepta la API
+    (tipo de vuelo N/I; tarifas P, B, PE, F). Igual que FormularioPasajero, solo valida y avisa.
+*@
+<EditForm Model="Datos" OnValidSubmit="Enviar" class="formulario">
+    <DataAnnotationsValidator />
+
+    <div class="campo">
+        <label for="tipoVuelo">Tipo de vuelo</label>
+        <InputSelect id="tipoVuelo" @bind-Value="Datos.TipoVuelo">
+            <option value="">Seleccione…</option>
+            <option value="N">Nacional</option>
+            <option value="I">Internacional</option>
+        </InputSelect>
+        <ValidationMessage For="() => Datos.TipoVuelo" />
+    </div>
+
+    <div class="campo">
+        <label for="tipoTarifa">Tarifa</label>
+        <InputSelect id="tipoTarifa" @bind-Value="Datos.TipoTarifa">
+            <option value="">Seleccione…</option>
+            @foreach (string tarifa in tarifas)
+            {
+                <option value="@tarifa">@tarifa</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="() => Datos.TipoTarifa" />
+    </div>
+
+    <div class="campo">
+        <label for="nroVuelo">Número de vuelo</label>
+        <InputText id="nroVuelo" @bind-Value="Datos.NroVuelo" placeholder="AR1766" autocomplete="off" />
+        <ValidationMessage For="() => Datos.NroVuelo" />
+    </div>
+
+    <div class="fila-acciones">
+        <button type="submit" class="btn btn-primario" disabled="@Guardando">
+            @(Guardando ? "Guardando…" : TextoBoton)
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    private static readonly string[] tarifas = { "P", "B", "F", "PE" };
+
+    [Parameter, EditorRequired]
+    public DatosPasaje Datos { get; set; } = default!;
+
+    [Parameter]
+    public bool Guardando { get; set; }
+
+    [Parameter]
+    public string TextoBoton { get; set; } = "Guardar pasaje";
+
+    [Parameter]
+    public EventCallback AlGuardar { get; set; }
+
+    private Task Enviar() => AlGuardar.InvokeAsync();
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/FormularioPasajero.razor
+================================================
+@*
+    Formulario de datos del pasajero, compartido por el alta y la edición.
+    - EditForm + DataAnnotationsValidator usan los [Required] de Models/DatosPasajero.cs.
+    - OnValidSubmit solo se dispara si las validaciones pasan.
+    - El formulario no guarda nada: avisa al padre (AlGuardar) y el padre llama a la API.
+      Así el mismo formulario sirve para crear y para modificar.
+*@
+<EditForm Model="Datos" OnValidSubmit="Enviar" class="formulario">
+    <DataAnnotationsValidator />
+
+    <div class="campo">
+        <label for="nombre">Nombre(s)</label>
+        <InputText id="nombre" @bind-Value="Datos.Nombre" autocomplete="off" />
+        <ValidationMessage For="() => Datos.Nombre" />
+    </div>
+
+    <div class="campo">
+        <label for="apellido">Apellido(s) <span class="opcional">(opcional)</span></label>
+        <InputText id="apellido" @bind-Value="Datos.Apellido" autocomplete="off" />
+    </div>
+
+    <div class="campo">
+        <label for="documento">Nro. de documento</label>
+        <InputText id="documento" @bind-Value="Datos.Documento" autocomplete="off" disabled="@DocumentoBloqueado" />
+        <ValidationMessage For="() => Datos.Documento" />
+    </div>
+
+    <div class="campo">
+        <label for="frecuente">Nro. de pasajero frecuente <span class="opcional">(opcional)</span></label>
+        <InputText id="frecuente" @bind-Value="Datos.PasajeroFrecuente" autocomplete="off" />
+    </div>
+
+    <div class="fila-acciones">
+        <button type="submit" class="btn btn-primario" disabled="@Guardando">
+            @(Guardando ? "Guardando…" : TextoBoton)
+        </button>
+        @if (AlCancelar.HasDelegate)
+        {
+            <button type="button" class="btn" @onclick="AlCancelar" disabled="@Guardando">Cancelar</button>
+        }
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired]
+    public DatosPasajero Datos { get; set; } = default!;
+
+    // En la edición el documento no se cambia: la API lo usa para reconocer al pasajero
+    [Parameter]
+    public bool DocumentoBloqueado { get; set; }
+
+    [Parameter]
+    public bool Guardando { get; set; }
+
+    [Parameter]
+    public string TextoBoton { get; set; } = "Guardar";
+
+    [Parameter]
+    public EventCallback AlGuardar { get; set; }
+
+    [Parameter]
+    public EventCallback AlCancelar { get; set; }
+
+    // Solo avisa al padre cuando las validaciones pasaron
+    private Task Enviar() => AlGuardar.InvokeAsync();
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/Metrica.razor
+================================================
+@* Un número con su título, usado en el resumen de la página de inicio. *@
+<div class="metrica">
+    <span class="metrica-valor">@Valor</span>
+    <span class="metrica-titulo">@Titulo</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Titulo { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public int Valor { get; set; }
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/Metrica.razor.css
+================================================
+.metrica {
+    background: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.metrica-valor {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--color-primario);
+    line-height: 1;
+}
+
+.metrica-titulo {
+    color: var(--color-texto-suave);
+    font-size: 0.9rem;
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/PasajeroTarjeta.razor
+================================================
+@*
+    Tarjeta de un pasajero en la lista. Recibe el pasajero por parámetro y, al confirmar la
+    eliminación, avisa al padre con el evento AlEliminar. El estado "confirmando" es interno
+    de cada tarjeta: pedir confirmación en una no afecta a las demás.
+*@
+<article class="tarjeta">
+    <div class="tarjeta-cabecera">
+        <h3><a href="pasajeros/@Pasajero.Id">@Pasajero.NombreCompleto</a></h3>
+        @if (Pasajero.EsFrecuente)
+        {
+            <span class="chip chip-acento">Frecuente @Pasajero.PasajeroFrecuente</span>
+        }
+    </div>
+
+    <dl class="tarjeta-datos">
+        <dt>Documento</dt>
+        <dd>@Pasajero.Documento</dd>
+        <dt>Pasaje</dt>
+        <dd>
+            @if (Pasajero.Pasaje is null)
+            {
+                <span class="chip">Sin pasaje</span>
+            }
+            else
+            {
+                <span>@Pasajero.Pasaje.TipoVueloTexto · tarifa @Pasajero.Pasaje.TipoTarifa · vuelo @Pasajero.Pasaje.NroVuelo</span>
+            }
+        </dd>
+    </dl>
+
+    <div class="tarjeta-acciones">
+        <a class="btn btn-secundario" href="pasajeros/@Pasajero.Id">Ver detalle</a>
+
+        @if (confirmando)
+        {
+            <span class="tarjeta-confirmacion">¿Eliminar?</span>
+            <button class="btn btn-peligro" @onclick="Confirmar">Sí, eliminar</button>
+            <button class="btn" @onclick="() => confirmando = false">Cancelar</button>
+        }
+        else
+        {
+            <button class="btn btn-peligro-suave" @onclick="() => confirmando = true">Eliminar</button>
+        }
+    </div>
+</article>
+
+@code {
+    private bool confirmando;
+
+    [Parameter, EditorRequired]
+    public Pasajero Pasajero { get; set; } = default!;
+
+    // El componente no sabe cómo se elimina: avisa al padre y este decide.
+    [Parameter]
+    public EventCallback<Pasajero> AlEliminar { get; set; }
+
+    private async Task Confirmar()
+    {
+        confirmando = false;
+        await AlEliminar.InvokeAsync(Pasajero);
+    }
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/PasajeroTarjeta.razor.css
+================================================
+.tarjeta {
+    background: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.tarjeta-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.tarjeta-cabecera h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.tarjeta-cabecera h3 a {
+    color: var(--color-oscuro);
+    text-decoration: none;
+}
+
+.tarjeta-cabecera h3 a:hover {
+    color: var(--color-primario);
+    text-decoration: underline;
+}
+
+.tarjeta-datos {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.tarjeta-datos dt {
+    color: var(--color-texto-suave);
+}
+
+.tarjeta-datos dd {
+    margin: 0;
+}
+
+.tarjeta-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+}
+
+.tarjeta-confirmacion {
+    color: var(--color-peligro);
+    font-weight: 600;
+}
+
+
+
+================================================
+FILE: Web/Components/Shared/TipoAlerta.cs
+================================================
+// Los tres estilos posibles de <Alerta />. Un enum evita errores de tipeo con textos sueltos.
+namespace CheckInWeb.Components.Shared;
+
+public enum TipoAlerta
+{
+    Info,
+    Exito,
+    Error
+}
+
+
+
+================================================
+FILE: Web/Models/DatosPasaje.cs
+================================================
+using System.ComponentModel.DataAnnotations;
+
+namespace CheckInWeb.Models;
+
+// Lo que completa el usuario en el formulario del pasaje (se envía tal cual a la API).
+// "Desde" arma el formulario a partir de un pasaje existente, para editarlo.
+public class DatosPasaje
+{
+    [Required(ErrorMessage = "Seleccione el tipo de vuelo.")]
+    public string TipoVuelo { get; set; } = "";
+
+    [Required(ErrorMessage = "Seleccione la tarifa.")]
+    public string TipoTarifa { get; set; } = "";
+
+    [Required(ErrorMessage = "El número de vuelo es obligatorio.")]
+    public string NroVuelo { get; set; } = "";
+
+    public static DatosPasaje Desde(Pasaje pasaje) => new()
+    {
+        TipoVuelo = pasaje.TipoVuelo,
+        TipoTarifa = pasaje.TipoTarifa,
+        NroVuelo = pasaje.NroVuelo
+    };
+}
+
+
+
+================================================
+FILE: Web/Models/DatosPasajero.cs
+================================================
+using System.ComponentModel.DataAnnotations;
+
+namespace CheckInWeb.Models;
+
+// Lo que completa el usuario en el formulario. Las validaciones de acá mejoran la
+// experiencia (avisan antes de enviar); la API sigue siendo la que decide.
+public class DatosPasajero
+{
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    public string Nombre { get; set; } = "";
+
+    public string Apellido { get; set; } = "";
+
+    [Required(ErrorMessage = "El documento es obligatorio.")]
+    public string Documento { get; set; } = "";
+
+    public string PasajeroFrecuente { get; set; } = "";
+
+    public static DatosPasajero Desde(Pasajero pasajero) => new()
+    {
+        Nombre = pasajero.Nombre,
+        Apellido = pasajero.Apellido,
+        Documento = pasajero.Documento,
+        PasajeroFrecuente = pasajero.PasajeroFrecuente
+    };
+}
+
+
+
+================================================
+FILE: Web/Models/Pasajero.cs
+================================================
+namespace CheckInWeb.Models;
+
+// Estos modelos reflejan lo que devuelve la API (los nombres coinciden con el JSON).
+// Son "record": objetos de solo lectura, ideales para datos que se reciben y se muestran.
+// Para lo que el usuario edita se usan clases aparte (DatosPasajero, DatosPasaje), así la
+// pantalla nunca modifica directamente lo que vino de la API.
+// Las propiedades calculadas (NombreCompleto, EsFrecuente...) no vienen de la API: son
+// ayudas para mostrar, y evitan repetir la misma lógica en cada página.
+public record Pasaje(string TipoVuelo, string TipoTarifa, string NroVuelo)
+{
+    public string TipoVueloTexto => TipoVuelo == "I" ? "Internacional" : "Nacional";
+}
+
+public record Pasajero(
+    int Id,
+    string Nombre,
+    string Apellido,
+    string Documento,
+    string PasajeroFrecuente,
+    Pasaje? Pasaje)
+{
+    public string NombreCompleto =>
+        string.IsNullOrWhiteSpace(Apellido) ? Nombre : $"{Apellido}, {Nombre}";
+
+    public bool EsFrecuente => !string.IsNullOrWhiteSpace(PasajeroFrecuente);
+}
+
+
+
+================================================
+FILE: Web/Properties/launchSettings.json
+================================================
+{
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5200",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}
+
+
+
+================================================
+FILE: Web/Services/ApiOptions.cs
+================================================
+using System.ComponentModel.DataAnnotations;
+
+namespace CheckInWeb.Services;
+
+// Se llena desde la configuración, sección "Api".
+// La variable de entorno equivalente es Api__BaseUrl (el doble guion bajo separa niveles).
+public class ApiOptions
+{
+    public const string Seccion = "Api";
+
+    [Required(ErrorMessage = "Falta la configuración Api:BaseUrl (variable de entorno Api__BaseUrl).")]
+    [Url(ErrorMessage = "Api:BaseUrl tiene que ser una URL completa, por ejemplo http://localhost:5129.")]
+    public string BaseUrl { get; set; } = "";
+}
+
+
+
+================================================
+FILE: Web/Services/IPasajeroService.cs
+================================================
+using CheckInWeb.Models;
+
+namespace CheckInWeb.Services;
+
+// Lo que la interfaz necesita de los datos. Las pantallas dependen de esto y no de
+// cómo se obtienen: datos de ejemplo hoy, la API después.
+public interface IPasajeroService
+{
+    Task<ResultadoApi<List<Pasajero>>> ObtenerTodosAsync();
+    Task<ResultadoApi<Pasajero>> ObtenerPorIdAsync(int id);
+    Task<ResultadoApi> CrearAsync(DatosPasajero datos);
+    Task<ResultadoApi> ModificarAsync(int id, DatosPasajero datos);
+    Task<ResultadoApi> EliminarAsync(int id);
+    Task<ResultadoApi> GuardarPasajeAsync(int pasajeroId, DatosPasaje datos);
+}
+
+
+
+================================================
+FILE: Web/Services/PasajeroApiClient.cs
+================================================
+using System.Net.Http.Json;
+using CheckInWeb.Models;
+
+namespace CheckInWeb.Services;
+
+// Habla con la API real (CheckInApi, clase 2). Traduce las respuestas HTTP a ResultadoApi
+// para que las pantallas no sepan nada de HTTP.
+//
+// La API responde los errores como texto plano ("Ya existe un pasajero con el mismo
+// documento.") con código 400 (o 404 al buscar uno que no existe). No hay tipos de error:
+// la pantalla solo muestra el mensaje.
+public class PasajeroApiClient : IPasajeroService
+{
+    private const string MensajeSinConexion = "No se pudo conectar con el servidor. Intente nuevamente.";
+
+    private readonly HttpClient http;
+
+    public PasajeroApiClient(HttpClient http)
+    {
+        this.http = http;
+    }
+
+    public Task<ResultadoApi<List<Pasajero>>> ObtenerTodosAsync() =>
+        Intentar(async () =>
+        {
+            HttpResponseMessage respuesta = await http.GetAsync("api/Pasajero");
+            if (!respuesta.IsSuccessStatusCode)
+                return ResultadoApi<List<Pasajero>>.Falla(await LeerMensaje(respuesta));
+
+            var lista = await respuesta.Content.ReadFromJsonAsync<List<Pasajero>>() ?? new();
+            return ResultadoApi<List<Pasajero>>.Ok(lista);
+        });
+
+    public Task<ResultadoApi<Pasajero>> ObtenerPorIdAsync(int id) =>
+        Intentar(async () =>
+        {
+            HttpResponseMessage respuesta = await http.GetAsync($"api/Pasajero/{id}");
+            if (!respuesta.IsSuccessStatusCode)
+                return ResultadoApi<Pasajero>.Falla(await LeerMensaje(respuesta));
+
+            var pasajero = await respuesta.Content.ReadFromJsonAsync<Pasajero>();
+            return ResultadoApi<Pasajero>.Ok(pasajero!);
+        });
+
+    public Task<ResultadoApi> CrearAsync(DatosPasajero datos) =>
+        Intentar(async () => await Resultado(await http.PostAsJsonAsync("api/Pasajero", datos)));
+
+    public Task<ResultadoApi> ModificarAsync(int id, DatosPasajero datos) =>
+        Intentar(async () => await Resultado(await http.PutAsJsonAsync($"api/Pasajero/{id}", datos)));
+
+    public Task<ResultadoApi> EliminarAsync(int id) =>
+        Intentar(async () => await Resultado(await http.DeleteAsync($"api/Pasajero/{id}")));
+
+    public Task<ResultadoApi> GuardarPasajeAsync(int pasajeroId, DatosPasaje datos) =>
+        Intentar(async () => await Resultado(await http.PostAsJsonAsync($"api/Pasaje/{pasajeroId}", datos)));
+
+    // ---- Lo común a todas las operaciones ----
+
+    // Éxito y error vuelven como texto: se lo pasa a la pantalla tal cual
+    private static async Task<ResultadoApi> Resultado(HttpResponseMessage respuesta)
+    {
+        string mensaje = await LeerMensaje(respuesta);
+        return respuesta.IsSuccessStatusCode ? ResultadoApi.Ok(mensaje) : ResultadoApi.Falla(mensaje);
+    }
+
+    private static async Task<string> LeerMensaje(HttpResponseMessage respuesta)
+    {
+        string texto = await respuesta.Content.ReadAsStringAsync();
+        if (!string.IsNullOrWhiteSpace(texto))
+            return texto;
+
+        return respuesta.IsSuccessStatusCode ? "" : $"La API respondió con el código {(int)respuesta.StatusCode}.";
+    }
+
+    // Si la API no responde (apagada, puerto equivocado, timeout) no hay código HTTP:
+    // se convierte en un resultado con mensaje en lugar de dejar que explote la pantalla.
+    private static async Task<ResultadoApi<T>> Intentar<T>(Func<Task<ResultadoApi<T>>> pedido)
+    {
+        try { return await pedido(); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return ResultadoApi<T>.Falla(MensajeSinConexion);
+        }
+    }
+
+    private static async Task<ResultadoApi> Intentar(Func<Task<ResultadoApi>> pedido)
+    {
+        try { return await pedido(); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return ResultadoApi.Falla(MensajeSinConexion);
+        }
+    }
+}
+
+
+
+================================================
+FILE: Web/Services/PasajeroServiceFalso.cs
+================================================
+using CheckInWeb.Models;
+
+namespace CheckInWeb.Services;
+
+// Datos de ejemplo en memoria. Responde con los mismos mensajes que la API de la clase 2
+// (CheckInApi) para poder cambiarlo por el cliente real sin tocar las pantallas.
+public class PasajeroServiceFalso : IPasajeroService
+{
+    private const int DemoraMs = 400; // simula el tiempo de la red para ver "Cargando…"
+
+    private readonly object candado = new();
+    private readonly List<Pasajero> pasajeros = new()
+    {
+        new(1, "Ana", "Gómez", "30111222", "A1", new Pasaje("N", "P", "AR1766")),
+        new(2, "Luis", "Paz", "28444555", "B9", null),
+        new(3, "Marta", "Ruiz", "33999000", "", new Pasaje("I", "F", "AR1166"))
+    };
+    private int ultimoId = 3;
+
+    public async Task<ResultadoApi<List<Pasajero>>> ObtenerTodosAsync()
+    {
+        await Task.Delay(DemoraMs);
+        lock (candado)
+            return ResultadoApi<List<Pasajero>>.Ok(pasajeros.ToList());
+    }
+
+    public async Task<ResultadoApi<Pasajero>> ObtenerPorIdAsync(int id)
+    {
+        await Task.Delay(DemoraMs);
+        lock (candado)
+        {
+            Pasajero? pasajero = pasajeros.FirstOrDefault(p => p.Id == id);
+            return pasajero is null
+                ? ResultadoApi<Pasajero>.Falla($"No se encontró un pasajero con el ID: {id}")
+                : ResultadoApi<Pasajero>.Ok(pasajero);
+        }
+    }
+
+    public async Task<ResultadoApi> CrearAsync(DatosPasajero datos)
+    {
+        await Task.Delay(DemoraMs);
+        lock (candado)
+        {
+            if (string.IsNullOrWhiteSpace(datos.Documento))
+                return ResultadoApi.Falla("Error al crear el pasajero: El documento no puede estar vacío.");
+            if (string.IsNullOrWhiteSpace(datos.Nombre))
+                return ResultadoApi.Falla("Error al crear el pasajero: El nombre no puede estar vacío.");
+            if (pasajeros.Any(p => p.Documento == datos.Documento))
+                return ResultadoApi.Falla("Ya existe un pasajero con el mismo documento.");
+
+            pasajeros.Add(new Pasajero(
+                ++ultimoId, datos.Nombre, datos.Apellido, datos.Documento, datos.PasajeroFrecuente, null));
+            return ResultadoApi.Ok("Pasajero agregado exitosamente.");
+        }
+    }
+
+    public async Task<ResultadoApi> ModificarAsync(int id, DatosPasajero datos)
+    {
+        await Task.Delay(DemoraMs);
+        lock (candado)
+        {
+            int indice = pasajeros.FindIndex(p => p.Id == id);
+            if (indice < 0)
+                return ResultadoApi.Falla("No existe un pasajero con el ID proporcionado.");
+
+            // "with" copia el registro cambiando solo lo indicado: el pasaje se conserva
+            pasajeros[indice] = pasajeros[indice] with
+            {
+                Nombre = datos.Nombre,
+                Apellido = datos.Apellido,
+                Documento = datos.Documento,
+                PasajeroFrecuente = datos.PasajeroFrecuente
+            };
+            return ResultadoApi.Ok("Pasajero actualizado exitosamente.");
+        }
+    }
+
+    public async Task<ResultadoApi> EliminarAsync(int id)
+    {
+        await Task.Delay(DemoraMs);
+        lock (candado)
+        {
+            return pasajeros.RemoveAll(p => p.Id == id) == 0
+                ? ResultadoApi.Falla("No existe un pasajero con el ID proporcionado.")
+                : ResultadoApi.Ok("Pasajero eliminado exitosamente.");
+        }
+    }
+
+    public async Task<ResultadoApi> GuardarPasajeAsync(int pasajeroId, DatosPasaje datos)
+    {
+        await Task.Delay(DemoraMs);
+        lock (candado)
+        {
+            int indice = pasajeros.FindIndex(p => p.Id == pasajeroId);
+            if (indice < 0)
+                return ResultadoApi.Falla("Error al agregar el pasaje a un pasajero inexistente.");
+
+            string[] tarifas = { "P", "B", "PE", "F" };
+            if ((datos.TipoVuelo != "N" && datos.TipoVuelo != "I")
+                || !tarifas.Contains(datos.TipoTarifa)
+                || string.IsNullOrWhiteSpace(datos.NroVuelo))
+                return ResultadoApi.Falla("Error al agregar el pasaje al pasajero.");
+
+            pasajeros[indice] = pasajeros[indice] with
+            {
+                Pasaje = new Pasaje(datos.TipoVuelo, datos.TipoTarifa, datos.NroVuelo.Trim().ToUpper())
+            };
+            return ResultadoApi.Ok("Pasaje agregado correctamente al pasajero.");
+        }
+    }
+}
+
+
+
+================================================
+FILE: Web/Services/ResultadoApi.cs
+================================================
+namespace CheckInWeb.Services;
+
+// La pantalla no trabaja con excepciones ni con códigos HTTP: recibe un resultado que
+// dice si salió bien y trae el mensaje que la API devolvió (o uno propio si no hubo respuesta).
+public class ResultadoApi
+{
+    public bool Exito { get; init; }
+    public string Mensaje { get; init; } = "";
+
+    public static ResultadoApi Ok(string mensaje = "") => new() { Exito = true, Mensaje = mensaje };
+
+    public static ResultadoApi Falla(string mensaje) => new() { Exito = false, Mensaje = mensaje };
+}
+
+public class ResultadoApi<T> : ResultadoApi
+{
+    public T? Valor { get; init; }
+
+    public static ResultadoApi<T> Ok(T valor) => new() { Exito = true, Valor = valor };
+
+    public static new ResultadoApi<T> Falla(string mensaje) => new() { Exito = false, Mensaje = mensaje };
+}
+
+
+
+================================================
+FILE: Web/wwwroot/app.css
+================================================
+/* ===== Variables: se definen una vez y se usan en toda la aplicación ===== */
+:root {
+    --color-fondo: #f6f5f0;
+    --color-superficie: #fdfcf8;
+    --color-borde: #dad8ce;
+    --color-texto: #1e2a3a;
+    --color-texto-suave: #5a6474;
+    --color-oscuro: #101826;
+    --color-primario: #0b6e70;
+    --color-primario-oscuro: #085557;
+    --color-acento: #e8a33d;
+    --color-peligro: #b3261e;
+    --radio: 12px;
+    --fuente: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ===== Base ===== */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: var(--fuente);
+    line-height: 1.5;
+}
+
+h1 { font-size: 1.9rem; line-height: 1.2; }
+h2 { font-size: 1.25rem; margin-top: 0; }
+
+a { color: var(--color-primario); }
+
+h1:focus { outline: none; }
+
+/* ===== Botones ===== */
+.btn {
+    display: inline-block;
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-borde);
+    background: #fff;
+    color: var(--color-texto);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn:hover:not(:disabled) { background: #f0efe8; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.btn-primario {
+    background: var(--color-primario);
+    border-color: var(--color-primario);
+    color: #fff;
+}
+.btn-primario:hover:not(:disabled) { background: var(--color-primario-oscuro); }
+
+.btn-secundario {
+    background: transparent;
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+}
+.btn-secundario:hover:not(:disabled) { background: #e6f1f1; }
+
+.btn-peligro {
+    background: var(--color-peligro);
+    border-color: var(--color-peligro);
+    color: #fff;
+}
+.btn-peligro:hover:not(:disabled) { background: #8c1d14; }
+
+.btn-peligro-suave {
+    background: transparent;
+    border-color: #efb4ad;
+    color: var(--color-peligro);
+}
+.btn-peligro-suave:hover:not(:disabled) { background: #fbe9e7; }
+
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--color-acento);
+    outline-offset: 2px;
+}
+
+/* ===== Formularios ===== */
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+}
+
+.campo label { font-weight: 600; font-size: 0.95rem; }
+.opcional { font-weight: 400; color: var(--color-texto-suave); }
+
+input, select {
+    font: inherit;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--color-borde);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--color-texto);
+    width: 100%;
+    max-width: 420px;
+}
+
+/* Clases que agrega Blazor al validar un campo */
+input.invalid, select.invalid { border-color: var(--color-peligro); }
+.validation-message { color: var(--color-peligro); font-size: 0.875rem; }
+
+.fila-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.5rem;
+}
+
+/* ===== Piezas reutilizables ===== */
+.panel {
+    background: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.chip {
+    display: inline-block;
+    font-size: 0.8rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: #ebeae3;
+    color: var(--color-texto-suave);
+    white-space: nowrap;
+}
+.chip-acento { background: #fbebc8; color: #6b4a0c; }
+.chip-primario { background: #e6f1f1; color: #0b4f51; }
+
+

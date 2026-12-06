@@ -1,0 +1,24 @@
+@page "/Error"
+@* Página genérica para errores no controlados (se configura en Program.cs, fuera de Development). *@
+@using System.Diagnostics
+
+<PageTitle>Error</PageTitle>
+
+<h1>Ocurrió un error</h1>
+<p>No se pudo procesar el pedido. Vuelva a intentarlo o regrese al <a href="/">inicio</a>.</p>
+
+@if (ShowRequestId)
+{
+    <p><small>Id del pedido: <code>@RequestId</code></small></p>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}
