@@ -33,3 +33,54 @@
 .peligro {
     border-color: #efb4ad;
 }
+
+.lista-equipajes {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.item-equipaje {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-borde);
+}
+
+.item-equipaje:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.equipaje-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 8rem;
+}
+
+.formulario-equipaje {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1rem;
+}
+
+.formulario-equipaje .campo {
+    margin-bottom: 0;
+}
+
+.formulario-equipaje .fila-acciones {
+    margin-top: 1.6rem;
+}
+
+.tarjeta-confirmacion {
+    color: var(--color-peligro);
+    font-weight: 600;
+}

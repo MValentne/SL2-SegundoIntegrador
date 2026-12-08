@@ -26,3 +26,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local agent notes (do not commit)
+AGENTS.md
