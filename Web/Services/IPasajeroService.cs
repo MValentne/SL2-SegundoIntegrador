@@ -12,4 +12,9 @@ public interface IPasajeroService
     Task<ResultadoApi> ModificarAsync(int id, DatosPasajero datos);
     Task<ResultadoApi> EliminarAsync(int id);
     Task<ResultadoApi> GuardarPasajeAsync(int pasajeroId, DatosPasaje datos);
+
+    Task<ResultadoApi<List<Equipaje>>> ObtenerEquipajesAsync(int pasajeroId);
+    Task<ResultadoApi> AgregarEquipajeAsync(int pasajeroId, DatosEquipaje datos);
+    Task<ResultadoApi> ActualizarEquipajeAsync(int pasajeroId, int equipajeId, DatosEquipaje datos);
+    Task<ResultadoApi> EliminarEquipajeAsync(int pasajeroId, int equipajeId);
 }

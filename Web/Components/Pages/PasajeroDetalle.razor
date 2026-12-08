@@ -80,6 +80,101 @@ else
                           AlGuardar="GuardarPasaje" />
     </section>
 
+    <section class="panel">
+        <h2>Equipajes</h2>
+
+        @if (mensajeEquipaje is not null)
+        {
+            <Alerta Tipo="TipoAlerta.Exito">@mensajeEquipaje</Alerta>
+        }
+        @if (errorEquipaje is not null)
+        {
+            <Alerta Tipo="TipoAlerta.Error">@errorEquipaje</Alerta>
+        }
+
+        @if (cargandoEquipajes)
+        {
+            <Cargando Texto="Cargando equipajes…" />
+        }
+        else
+        {
+            @if (equipajes.Count == 0)
+            {
+                <p class="suave">Este pasajero no tiene equipajes cargados.</p>
+            }
+            else
+            {
+                <ul class="lista-equipajes">
+                    @foreach (Equipaje equipaje in equipajes)
+                    {
+                        <li class="item-equipaje">
+                            <div class="equipaje-info">
+                                <span class="chip">#@equipaje.Id</span>
+                                <span><strong>@equipaje.PesoKg</strong> kg</span>
+                            </div>
+
+                            @if (editandoEquipajeId == equipaje.Id)
+                            {
+                                <EditForm Model="datosEquipajeEdicion" OnValidSubmit="() => GuardarEquipaje(equipaje.Id)" class="formulario formulario-equipaje">
+                                    <DataAnnotationsValidator />
+                                    <div class="campo">
+                                        <label for="@($"peso-{equipaje.Id}")">Peso (kg)</label>
+                                        <InputNumber id="@($"peso-{equipaje.Id}")" @bind-Value="datosEquipajeEdicion.Peso" step="0.1" />
+                                        <ValidationMessage For="() => datosEquipajeEdicion.Peso" />
+                                    </div>
+                                    <div class="fila-acciones">
+                                        <button type="submit" class="btn btn-primario" disabled="@guardandoEquipaje">
+                                            @(guardandoEquipaje ? "Guardando…" : "Guardar")
+                                        </button>
+                                        <button type="button" class="btn" @onclick="CancelarEdicionEquipaje" disabled="@guardandoEquipaje">Cancelar</button>
+                                    </div>
+                                </EditForm>
+                            }
+                            else
+                            {
+                                <div class="fila-acciones">
+                                    <button class="btn" @onclick="() => EditarEquipaje(equipaje)" disabled="@guardandoEquipaje">Editar peso</button>
+                                    @if (confirmandoEliminarEquipajeId == equipaje.Id)
+                                    {
+                                        <span class="tarjeta-confirmacion">¿Eliminar?</span>
+                                        <button class="btn btn-peligro" @onclick="() => EliminarEquipaje(equipaje.Id)" disabled="@guardandoEquipaje">Sí, eliminar</button>
+                                        <button class="btn" @onclick="() => confirmandoEliminarEquipajeId = null" disabled="@guardandoEquipaje">Cancelar</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-peligro-suave" @onclick="() => PedirConfirmacionEliminarEquipaje(equipaje.Id)" disabled="@guardandoEquipaje">Eliminar</button>
+                                    }
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (pasajero.Pasaje is null)
+            {
+                <p class="suave">Cargá un pasaje antes de agregar equipajes.</p>
+            }
+            else
+            {
+                <h3>Agregar equipaje</h3>
+                <EditForm Model="datosEquipajeNuevo" OnValidSubmit="AgregarEquipaje" class="formulario">
+                    <DataAnnotationsValidator />
+                    <div class="campo">
+                        <label for="pesoNuevo">Peso (kg)</label>
+                        <InputNumber id="pesoNuevo" @bind-Value="datosEquipajeNuevo.Peso" step="0.1" placeholder="Ej: 15" />
+                        <ValidationMessage For="() => datosEquipajeNuevo.Peso" />
+                    </div>
+                    <div class="fila-acciones">
+                        <button type="submit" class="btn btn-primario" disabled="@guardandoEquipaje">
+                            @(guardandoEquipaje ? "Guardando…" : "Agregar equipaje")
+                        </button>
+                    </div>
+                </EditForm>
+            }
+        }
+    </section>
+
     <section class="panel peligro">
         <h2>Eliminar pasajero</h2>
         @if (confirmandoEliminar)
@@ -104,14 +199,23 @@ else
     private Pasajero? pasajero;
     private DatosPasajero datosPasajero = new();
     private DatosPasaje datosPasaje = new();
+    private List<Equipaje> equipajes = new();
+    private DatosEquipaje datosEquipajeNuevo = new();
+    private DatosEquipaje datosEquipajeEdicion = new();
 
     private bool cargando = true;
     private bool guardando;
     private bool editando;
     private bool confirmandoEliminar;
+    private bool cargandoEquipajes;
+    private bool guardandoEquipaje;
+    private int? editandoEquipajeId;
+    private int? confirmandoEliminarEquipajeId;
     private string? errorCarga;
     private string? error;
     private string? mensaje;
+    private string? errorEquipaje;
+    private string? mensajeEquipaje;
 
     // Se ejecuta al abrir la página y también si cambia el Id de la ruta
     protected override async Task OnParametersSetAsync() => await Cargar();
@@ -122,16 +226,22 @@ else
         errorCarga = null;
         editando = false;
         confirmandoEliminar = false;
+        editandoEquipajeId = null;
+        confirmandoEliminarEquipajeId = null;
+        mensajeEquipaje = null;
+        errorEquipaje = null;
 
         ResultadoApi<Pasajero> resultado = await Servicio.ObtenerPorIdAsync(Id);
         if (resultado.Exito)
         {
             pasajero = resultado.Valor!;
             datosPasaje = pasajero.Pasaje is null ? new DatosPasaje() : DatosPasaje.Desde(pasajero.Pasaje);
+            await CargarEquipajes();
         }
         else
         {
             pasajero = null;
+            equipajes = new();
             errorCarga = resultado.Mensaje;
         }
 
@@ -203,5 +313,94 @@ else
             Navegacion.NavigateTo("pasajeros");
         else
             error = resultado.Mensaje;
+    }
+
+    private async Task CargarEquipajes()
+    {
+        cargandoEquipajes = true;
+        ResultadoApi<List<Equipaje>> resultado = await Servicio.ObtenerEquipajesAsync(Id);
+        if (resultado.Exito)
+            equipajes = resultado.Valor!;
+        else
+            errorEquipaje = resultado.Mensaje;
+        cargandoEquipajes = false;
+    }
+
+    private void EditarEquipaje(Equipaje equipaje)
+    {
+        mensajeEquipaje = null;
+        errorEquipaje = null;
+        confirmandoEliminarEquipajeId = null;
+        editandoEquipajeId = equipaje.Id;
+        datosEquipajeEdicion = DatosEquipaje.Desde(equipaje);
+    }
+
+    private void CancelarEdicionEquipaje()
+    {
+        editandoEquipajeId = null;
+        datosEquipajeEdicion = new DatosEquipaje();
+    }
+
+    private void PedirConfirmacionEliminarEquipaje(int equipajeId)
+    {
+        mensajeEquipaje = null;
+        errorEquipaje = null;
+        editandoEquipajeId = null;
+        confirmandoEliminarEquipajeId = equipajeId;
+    }
+
+    private async Task AgregarEquipaje()
+    {
+        await GuardarEquipajeAccion(
+            () => Servicio.AgregarEquipajeAsync(Id, datosEquipajeNuevo),
+            "El equipaje se agregó.",
+            limpiarNuevo: true);
+    }
+
+    private async Task GuardarEquipaje(int equipajeId)
+    {
+        await GuardarEquipajeAccion(
+            () => Servicio.ActualizarEquipajeAsync(Id, equipajeId, datosEquipajeEdicion),
+            "El equipaje se actualizó.");
+    }
+
+    private async Task EliminarEquipaje(int equipajeId)
+    {
+        confirmandoEliminarEquipajeId = null;
+        await GuardarEquipajeAccion(
+            () => Servicio.EliminarEquipajeAsync(Id, equipajeId),
+            "El equipaje se eliminó.");
+    }
+
+    private async Task GuardarEquipajeAccion(Func<Task<ResultadoApi>> accion, string mensajeExito, bool limpiarNuevo = false)
+    {
+        guardandoEquipaje = true;
+        mensajeEquipaje = null;
+        errorEquipaje = null;
+
+        ResultadoApi resultado = await accion();
+        guardandoEquipaje = false;
+
+        if (resultado.Exito)
+        {
+            editandoEquipajeId = null;
+            if (limpiarNuevo)
+                datosEquipajeNuevo = new DatosEquipaje();
+            await RecargarEquipajes();
+            mensajeEquipaje = mensajeExito;
+        }
+        else
+        {
+            errorEquipaje = resultado.Mensaje;
+        }
+    }
+
+    private async Task RecargarEquipajes()
+    {
+        ResultadoApi<List<Equipaje>> resultado = await Servicio.ObtenerEquipajesAsync(Id);
+        if (resultado.Exito)
+            equipajes = resultado.Valor!;
+        else
+            errorEquipaje = resultado.Mensaje;
     }
 }

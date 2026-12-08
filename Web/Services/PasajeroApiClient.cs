@@ -54,6 +54,26 @@ public class PasajeroApiClient : IPasajeroService
     public Task<ResultadoApi> GuardarPasajeAsync(int pasajeroId, DatosPasaje datos) =>
         Intentar(async () => await Resultado(await http.PostAsJsonAsync($"api/Pasaje/{pasajeroId}", datos)));
 
+    public Task<ResultadoApi<List<Equipaje>>> ObtenerEquipajesAsync(int pasajeroId) =>
+        Intentar(async () =>
+        {
+            HttpResponseMessage respuesta = await http.GetAsync($"api/Equipaje/{pasajeroId}");
+            if (!respuesta.IsSuccessStatusCode)
+                return ResultadoApi<List<Equipaje>>.Falla(await LeerMensaje(respuesta));
+
+            var lista = await respuesta.Content.ReadFromJsonAsync<List<Equipaje>>() ?? new();
+            return ResultadoApi<List<Equipaje>>.Ok(lista);
+        });
+
+    public Task<ResultadoApi> AgregarEquipajeAsync(int pasajeroId, DatosEquipaje datos) =>
+        Intentar(async () => await Resultado(await http.PostAsJsonAsync($"api/Equipaje/{pasajeroId}", datos)));
+
+    public Task<ResultadoApi> ActualizarEquipajeAsync(int pasajeroId, int equipajeId, DatosEquipaje datos) =>
+        Intentar(async () => await Resultado(await http.PutAsJsonAsync($"api/Equipaje/{pasajeroId}/{equipajeId}", datos)));
+
+    public Task<ResultadoApi> EliminarEquipajeAsync(int pasajeroId, int equipajeId) =>
+        Intentar(async () => await Resultado(await http.DeleteAsync($"api/Equipaje/{pasajeroId}/{equipajeId}")));
+
     // ---- Lo común a todas las operaciones ----
 
     // Éxito y error vuelven como texto: se lo pasa a la pantalla tal cual
