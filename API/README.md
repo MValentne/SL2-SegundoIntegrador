@@ -20,7 +20,9 @@ La API queda disponible en `http://localhost:5129`. En el entorno de desarrollo 
 publica el documento OpenAPI en `http://localhost:5129/openapi/v1.json`.
 
 La base `checkin.db` se crea automáticamente al iniciar (`Database.EnsureCreated()`), no hay
-migraciones.
+migraciones. Si ya tenías una base creada antes del cambio a clave primaria compuesta en
+`Equipajes` (`(PasajeroId, Id)`), borrala y dejala recrear, o aplicá el cambio de esquema a mano;
+si no, agregar equipajes a un segundo pasajero falla con `UNIQUE constraint failed: Equipajes.Id`.
 
 ## Endpoints de pasajeros
 
