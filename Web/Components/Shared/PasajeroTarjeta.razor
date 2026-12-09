@@ -12,6 +12,7 @@
         }
     </div>
 
+    @* Datos que se muestran (vienen del modelo Pasajero que entregó la API). *@
     <dl class="tarjeta-datos">
         <dt>Documento</dt>
         <dd>@Pasajero.Documento</dd>
@@ -28,6 +29,11 @@
         </dd>
     </dl>
 
+    @* Acciones de la tarjeta.
+       - "Ver detalle" navega a la ruta de PasajeroDetalle.razor (/pasajeros/{Id}).
+       - "Eliminar" NO borra acá: solo pide confirmación local (flag "confirmando").
+         Si se confirma, se llama a Confirmar() que emite el EventCallback AlEliminar;
+         el padre (Pasajeros.razor) escucha ese evento y hace la llamada real al servicio/API. *@
     <div class="tarjeta-acciones">
         <a class="btn btn-secundario" href="pasajeros/@Pasajero.Id">Ver detalle</a>
 

@@ -1,4 +1,4 @@
-@page "/"
+@page "/" 
 @*
     Página de inicio. Muestra un resumen con tres números calculados a partir de la lista
     de pasajeros. Es el ejemplo más simple del patrón que repiten todas las páginas:
@@ -14,8 +14,9 @@
     <h1>CheckIn de pasajeros</h1>
     <p>Registre pasajeros, cargue su pasaje y consulte el estado de cada uno.</p>
     <div class="fila-acciones">
-        <a class="btn btn-primario" href="pasajeros/nuevo">Registrar pasajero</a>
-        <a class="btn btn-secundario" href="pasajeros">Ver pasajeros</a>
+        @* Navegación a otras páginas (rutas definidas por @page en cada componente). *@
+        <a class="btn btn-primario" href="pasajeros/nuevo">Registrar pasajero</a> @* PasajeroNuevo.razor *@
+        <a class="btn btn-secundario" href="pasajeros">Ver pasajeros</a>           @* Pasajeros.razor *@
     </div>
 </section>
 
@@ -37,22 +38,27 @@ else
 }
 
 @code {
-    private bool cargando = true;
+    private bool cargando = true; // Hace esto hasta que deja de cargar
+                                  // Deja de cargar cuando termina el Task OnInitializedAsync() y se asigna cargando = false.
     private string? error;
     private int total;
     private int conPasaje;
 
+    // Al abrir la pagina, automaticamente solicita este task.
     protected override async Task OnInitializedAsync()
     {
+        // Conecta con la capa de servicio y solicita la lista de pasajeros. 
         ResultadoApi<List<Pasajero>> resultado = await Servicio.ObtenerTodosAsync();
 
         if (resultado.Exito)
         {
+            // Calculos para metricas (etiquetas calculadas al momento)
             total = resultado.Valor!.Count;
             conPasaje = resultado.Valor.Count(p => p.Pasaje is not null);
         }
         else
         {
+            // ResultadoApi.cs
             error = resultado.Mensaje;
         }
 

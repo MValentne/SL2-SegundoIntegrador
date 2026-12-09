@@ -13,18 +13,21 @@ public class PasajeroApiClient : IPasajeroService
 {
     private const string MensajeSinConexion = "No se pudo conectar con el servidor. Intente nuevamente.";
 
-    private readonly HttpClient http;
-
+    private readonly HttpClient http; // Tenemos un cliente http configurado en el front!!!
+                                      // Se comunica directamente con la API
     public PasajeroApiClient(HttpClient http)
     {
         this.http = http;
     }
 
+    // !!!!!!!PRESTAR ATENCION EN QUE MANDA Y QUE RETORNA!!!!!!!
     public Task<ResultadoApi<List<Pasajero>>> ObtenerTodosAsync() =>
         Intentar(async () =>
         {
+            // GET api/Pasajero
             HttpResponseMessage respuesta = await http.GetAsync("api/Pasajero");
             if (!respuesta.IsSuccessStatusCode)
+                //"respuesta" viene de la API, no del frontend
                 return ResultadoApi<List<Pasajero>>.Falla(await LeerMensaje(respuesta));
 
             var lista = await respuesta.Content.ReadFromJsonAsync<List<Pasajero>>() ?? new();
@@ -34,6 +37,7 @@ public class PasajeroApiClient : IPasajeroService
     public Task<ResultadoApi<Pasajero>> ObtenerPorIdAsync(int id) =>
         Intentar(async () =>
         {
+            // GET api/Pasajero/{id}
             HttpResponseMessage respuesta = await http.GetAsync($"api/Pasajero/{id}");
             if (!respuesta.IsSuccessStatusCode)
                 return ResultadoApi<Pasajero>.Falla(await LeerMensaje(respuesta));
@@ -43,20 +47,25 @@ public class PasajeroApiClient : IPasajeroService
         });
 
     public Task<ResultadoApi> CrearAsync(DatosPasajero datos) =>
+        // POST api/Pasajero
         Intentar(async () => await Resultado(await http.PostAsJsonAsync("api/Pasajero", datos)));
 
     public Task<ResultadoApi> ModificarAsync(int id, DatosPasajero datos) =>
+        // PUT api/Pasajero/{id}
         Intentar(async () => await Resultado(await http.PutAsJsonAsync($"api/Pasajero/{id}", datos)));
 
     public Task<ResultadoApi> EliminarAsync(int id) =>
+        // DELETE api/Pasajero/{id}
         Intentar(async () => await Resultado(await http.DeleteAsync($"api/Pasajero/{id}")));
 
     public Task<ResultadoApi> GuardarPasajeAsync(int pasajeroId, DatosPasaje datos) =>
+        // POST api/Pasaje/{pasajeroId}
         Intentar(async () => await Resultado(await http.PostAsJsonAsync($"api/Pasaje/{pasajeroId}", datos)));
 
     public Task<ResultadoApi<List<Equipaje>>> ObtenerEquipajesAsync(int pasajeroId) =>
         Intentar(async () =>
         {
+            // GET api/Equipaje/{pasajeroId}
             HttpResponseMessage respuesta = await http.GetAsync($"api/Equipaje/{pasajeroId}");
             if (!respuesta.IsSuccessStatusCode)
                 return ResultadoApi<List<Equipaje>>.Falla(await LeerMensaje(respuesta));
@@ -66,12 +75,15 @@ public class PasajeroApiClient : IPasajeroService
         });
 
     public Task<ResultadoApi> AgregarEquipajeAsync(int pasajeroId, DatosEquipaje datos) =>
+        // Post api/Equipaje/{pasajeroId}
         Intentar(async () => await Resultado(await http.PostAsJsonAsync($"api/Equipaje/{pasajeroId}", datos)));
 
     public Task<ResultadoApi> ActualizarEquipajeAsync(int pasajeroId, int equipajeId, DatosEquipaje datos) =>
+        // PUT api/Equipaje/{pasajeroId}/{equipajeId}
         Intentar(async () => await Resultado(await http.PutAsJsonAsync($"api/Equipaje/{pasajeroId}/{equipajeId}", datos)));
 
     public Task<ResultadoApi> EliminarEquipajeAsync(int pasajeroId, int equipajeId) =>
+        // DELETE api/Equipaje/{pasajeroId}/{equipajeId}
         Intentar(async () => await Resultado(await http.DeleteAsync($"api/Equipaje/{pasajeroId}/{equipajeId}")));
 
     // ---- Lo común a todas las operaciones ----

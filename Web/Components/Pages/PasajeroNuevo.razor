@@ -16,8 +16,15 @@
     <Alerta Tipo="TipoAlerta.Error">@error</Alerta>
 }
 
+@*
+    Componente reutilizable (Shared/FormularioPasajero.razor).
+    - "datos" es el objeto del formulario (DatosPasajero) que el componente edita por binding.
+    - El formulario se encarga de la UI + validaciones; cuando son válidas dispara AlGuardar.
+    - Esta página (padre) recibe AlGuardar y ejecuta Guardar(): ahí sí se llama al servicio.
+      (UI -> IPasajeroService.CrearAsync -> PasajeroApiClient -> POST api/Pasajero -> API)
+*@
 <div class="panel">
-    <FormularioPasajero Datos="datos"
+    <FormularioPasajero Datos="datos" 
                         Guardando="guardando"
                         TextoBoton="Registrar pasajero"
                         AlGuardar="Guardar"
@@ -31,15 +38,20 @@
 
     private async Task Guardar()
     {
-        guardando = true;
+        guardando = true; // deshabilita el botón mientras viaja el pedido
         error = null;
 
+        // Llama a la capa de servicio (IPasajeroService). La implementación inyectada
+        // (PasajeroApiClient) lo traduce a: POST api/Pasajero con "datos" como JSON.
         ResultadoApi resultado = await Servicio.CrearAsync(datos);
         guardando = false;
 
         if (resultado.Exito)
-            Navegacion.NavigateTo("pasajeros"); // la API no devuelve el Id del nuevo pasajero
+            // Vuelve a la lista; la lista se recarga desde la API y muestra el nuevo pasajero.
+            // (la API no devuelve el Id del nuevo pasajero, por eso no vamos al detalle)
+            Navegacion.NavigateTo("pasajeros");
         else
+            // Mensaje de error devuelto por la API (ej. documento duplicado) o de conexión.
             error = resultado.Mensaje;
     }
 

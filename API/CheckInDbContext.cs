@@ -39,12 +39,13 @@ public class CheckInDbContext : DbContext
             });
 
             // Equipajes se persisten como una colección propia del pasajero (1 a N)
-            // en su propia tabla. EF maneja la FK PasajeroId y la PK Id.
+            // en su propia tabla. Los ids son consecutivos POR pasajero, así que la clave
+            // primaria es compuesta: (PasajeroId, Id). EF maneja la FK PasajeroId.
             pasajero.OwnsMany(p => p.Equipajes, equipaje =>
             {
                 equipaje.ToTable("Equipajes");
                 equipaje.WithOwner().HasForeignKey("PasajeroId");
-                equipaje.HasKey(e => e.Id);
+                equipaje.HasKey("PasajeroId", nameof(Equipaje.Id));
                 equipaje.Property(e => e.Id).ValueGeneratedNever();
                 // El peso usa un backing field (_pesoKg) y no tiene setter público compatible
                 // con el acceso usado por la validación del dominio, así que se mapea explícitamente.
