@@ -260,19 +260,8 @@ else
 
     private async Task GuardarPasajero()
     {
-        Pasaje? pasajeActual = pasajero!.Pasaje;
-
-        await Guardar(async () =>
-        {
-            ResultadoApi resultado = await Servicio.ModificarAsync(Id, datosPasajero);
-
-            // La API de la clase 2 borra el pasaje al modificar al pasajero, así que se vuelve
-            // a enviar. Si algún día la API lo conserva, este bloque ya no hace falta.
-            if (resultado.Exito && pasajeActual is not null)
-                resultado = await Servicio.GuardarPasajeAsync(Id, DatosPasaje.Desde(pasajeActual));
-
-            return resultado;
-        }, "Los datos del pasajero se guardaron.");
+        // La API conserva el pasaje y los equipajes al actualizar los datos del pasajero.
+        await Guardar(() => Servicio.ModificarAsync(Id, datosPasajero), "Los datos del pasajero se guardaron.");
     }
 
     private async Task GuardarPasaje()

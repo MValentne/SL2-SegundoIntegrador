@@ -127,9 +127,6 @@ avisar antes de enviar, pero la API es la que decide: si rechaza algo, se muestr
 
 ## Limitaciones conocidas
 
-- Al modificar un pasajero, la API reemplaza el registro completo y deja vacíos su pasaje y sus
-  equipajes. La web vuelve a enviar el pasaje después de guardar (ver `GuardarPasajero` en
-  `PasajeroDetalle.razor`), pero **los equipajes se pierden**; habría que volver a agregarlos.
 - El documento no se puede cambiar al editar: la API busca al pasajero por documento para
   actualizarlo, así que el formulario lo muestra bloqueado.
 - La API no devuelve el `id` del pasajero recién creado, así que después del alta se vuelve a la

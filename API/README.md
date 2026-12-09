@@ -131,9 +131,8 @@ En `Repositories/` también queda `PasajeroRepositoryArchivo`, que guarda los pa
 
 ## Notas de implementación
 
-- `PUT /api/Pasajero/{id}` reemplaza el pasajero completo: como el request no incluye pasaje ni
-  equipajes, la actualización los deja vacíos. La web reenvía el pasaje después de guardar, pero
-  los equipajes se pierden.
+- `PUT /api/Pasajero/{id}` solo actualiza los datos personales: conserva el pasaje y los
+  equipajes que ya tuviera el pasajero.
 - `POST /api/Pasajero` devuelve un mensaje, no el ID del pasajero creado. Por eso la web vuelve
   a la lista después del alta.
 - La capa de servicios (`PasajeroService`, `CheckInService`, `EquipajeService`) concentra las

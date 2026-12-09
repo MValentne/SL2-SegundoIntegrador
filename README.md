@@ -202,8 +202,6 @@ En `API/CheckInApi.http` hay ejemplos listos para ejecutar con la extensión
 
 ## Limitaciones conocidas
 
-- Editar los datos de un pasajero desde la web hace que la API reemplace el registro completo:
-  el pasaje se reenvía desde la web, pero **los equipajes cargados se pierden**.
 - El documento de un pasajero no se puede cambiar una vez creado (la API lo usa para ubicarlo).
 - La búsqueda de la lista se resuelve en memoria; la API no expone filtros.
 - `Database.EnsureCreated()` crea el esquema, pero no hay migraciones de EF Core.

@@ -83,6 +83,14 @@ public class PasajeroService
                 pasajero.PasajeroFrecuente ?? string.Empty,
                 Id
             );
+
+            // El request solo trae los datos personales: se conservan el pasaje y los equipajes
+            // que ya tenía el pasajero. Actualizar los datos no debe borrarlos.
+            pasajeroActualizado.Pasaje = pasajeroExistente.Pasaje;
+            foreach (Equipaje equipaje in pasajeroExistente.getEquipajes())
+            {
+                pasajeroActualizado.agregarEquipaje(new Equipaje(equipaje.PesoKg, equipaje.Id));
+            }
         }
         catch (DatosInvalidosException ex)
         {
