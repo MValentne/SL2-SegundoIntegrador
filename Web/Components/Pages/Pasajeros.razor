@@ -1,8 +1,16 @@
 @page "/pasajeros"
 @*
-    Lista de pasajeros con buscador. Cada pasajero se dibuja con el componente
-    <PasajeroTarjeta />, que avisa con un evento (AlEliminar) cuando el usuario confirma
-    la eliminación: la tarjeta no llama a la API, lo hace esta página.
+    Lista de pasajeros con buscador.
+
+    Flujo por capas (lectura):
+      esta página -> IPasajeroService.ObtenerTodosAsync()
+      -> PasajeroApiClient hace GET api/Pasajero (HTTP) -> API
+      -> vuelve ResultadoApi<List<Pasajero>> y la página lo guarda en "pasajeros".
+
+    Cada pasajero se dibuja con <PasajeroTarjeta /> (componente hijo en Shared).
+    La tarjeta NO conoce la API: cuando el usuario confirma borrar, dispara el evento
+    AlEliminar y esta página (padre) ejecuta la eliminación real por el servicio
+    (DELETE api/Pasajero/{id}) y actualiza la lista local.
 
     El filtro se aplica en memoria sobre la lista ya descargada (la API no tiene búsqueda).
     "@bind:event=oninput" actualiza el filtro con cada tecla, no al salir del campo.
@@ -36,6 +44,8 @@ else
         <Alerta Tipo="TipoAlerta.Error">@errorAccion</Alerta>
     }
 
+    @* Buscador: actualiza "filtro" en cada tecla (@bind:event="oninput").
+       No llama a la API: filtra en memoria la lista que ya trajimos. *@
     <div class="campo buscador">
         <label for="buscar">Buscar</label>
         <input id="buscar" type="search" placeholder="Nombre, apellido o documento"
@@ -50,6 +60,9 @@ else
     }
     else
     {
+        @* Renderiza un componente hijo por pasajero (Shared/PasajeroTarjeta.razor).
+           Le pasamos el dato (Pasajero=...) y escuchamos su evento (AlEliminar=Eliminar).
+           Así el hijo solo muestra UI y emite eventos; la llamada al servicio la hace esta página. *@
         <div class="grilla">
             @foreach (Pasajero pasajero in Filtrados)
             {
@@ -60,13 +73,15 @@ else
 }
 
 @code {
-    private List<Pasajero> pasajeros = new();
+    private List<Pasajero> pasajeros = new(); // Aca se muestran los pasajeros en la GUI
     private bool cargando = true;
     private string? errorCarga;
     private string? errorAccion;
     private string? mensaje;
     private string filtro = "";
 
+    // Hace el filtrado con lo escrito en el buscador, guarda en la lista de filtrados.
+    // Filtrados es la nueva lista filtrada, no se pierde pasajeros
     private List<Pasajero> Filtrados => string.IsNullOrWhiteSpace(filtro)
         ? pasajeros
         : pasajeros.Where(p =>
@@ -74,6 +89,8 @@ else
                 p.Documento.Contains(filtro, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
+    // Al abrir la página, automáticamente se lanza un Cargar()
+    // Cargar() trae la lista de pasajeros de la API
     protected override async Task OnInitializedAsync() => await Cargar();
 
     private async Task Cargar()
@@ -81,8 +98,10 @@ else
         cargando = true;
         errorCarga = null;
 
+        // Llama a la capa de servicio, la Interfaz.
         ResultadoApi<List<Pasajero>> resultado = await Servicio.ObtenerTodosAsync();
         if (resultado.Exito)
+            // Asigna la lista de pasajeros a la variable local
             pasajeros = resultado.Valor!;
         else
             errorCarga = resultado.Mensaje;
@@ -90,6 +109,9 @@ else
         cargando = false;
     }
 
+    // Handler del evento AlEliminar de la tarjeta.
+    // Capa por capa: tarjeta (UI) emite evento -> esta página llama al servicio
+    // -> PasajeroApiClient hace DELETE api/Pasajero/{id} -> API.
     private async Task Eliminar(Pasajero pasajero)
     {
         mensaje = null;
@@ -98,6 +120,7 @@ else
         ResultadoApi resultado = await Servicio.EliminarAsync(pasajero.Id);
         if (resultado.Exito)
         {
+            // Actualizamos la lista local para que la UI refleje el cambio al instante.
             pasajeros.Remove(pasajero);
             mensaje = $"Se eliminó a {pasajero.NombreCompleto}.";
         }

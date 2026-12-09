@@ -5,6 +5,12 @@
     - El formulario no guarda nada: avisa al padre (AlGuardar) y el padre llama a la API.
       Así el mismo formulario sirve para crear y para modificar.
 *@
+
+<!--> 
+    EditForm asocia el formulario con el objeto Datos
+    OnValidSumbit llama a Enviar() 
+<!-->
+
 <EditForm Model="Datos" OnValidSubmit="Enviar" class="formulario">
     <DataAnnotationsValidator />
 
@@ -30,10 +36,15 @@
         <InputText id="frecuente" @bind-Value="Datos.PasajeroFrecuente" autocomplete="off" />
     </div>
 
+    <!--> Botones de acción Registrar pasajero y Cancelar <!-->
     <div class="fila-acciones">
+
+        <!--> El botón de submit que lanza el Enviar() <!-->
         <button type="submit" class="btn btn-primario" disabled="@Guardando">
             @(Guardando ? "Guardando…" : TextoBoton)
         </button>
+
+        <!--> Vuelve a la página raiz <!-->
         @if (AlCancelar.HasDelegate)
         {
             <button type="button" class="btn" @onclick="AlCancelar" disabled="@Guardando">Cancelar</button>

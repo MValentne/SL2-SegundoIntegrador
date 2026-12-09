@@ -1,8 +1,17 @@
 @page "/pasajeros/{Id:int}"
 @*
-    Detalle de un pasajero: ver/editar sus datos, cargar su pasaje y eliminarlo.
+    Detalle de un pasajero: ver/editar sus datos, cargar su pasaje, administrar sus equipajes
+    y eliminarlo.
     "{Id:int}" toma el número de la dirección (/pasajeros/3) y lo guarda en la propiedad Id.
-    Es la página más larga porque reúne tres acciones, pero todas siguen el mismo esquema:
+
+    Cómo pasa por las capas (igual que el resto de la app):
+      - Esta página (UI) arma los datos y llama a IPasajeroService.
+      - Program.cs inyecta la implementación real: PasajeroApiClient, que traduce la llamada
+        a HTTP (GET/POST/PUT/DELETE) contra la API.
+      - La API responde con un mensaje; el cliente lo envuelve en ResultadoApi y la página
+        decide qué mostrar (éxito/error) y recarga datos si hace falta.
+
+    Es la página más larga porque reúne varias acciones, pero todas siguen el mismo esquema:
     marcar "guardando", llamar al servicio, y mostrar el mensaje de éxito o de error.
 *@
 @inject IPasajeroService Servicio
@@ -21,6 +30,7 @@ else if (pasajero is null)
 }
 else
 {
+    // La barra superior del detalle
     <div class="barra">
         <h1>@pasajero.NombreCompleto</h1>
         <a class="btn" href="pasajeros">Volver a la lista</a>
@@ -35,12 +45,18 @@ else
         <Alerta Tipo="TipoAlerta.Error">@error</Alerta>
     }
 
+    @* Primer módulo: DATOS DEL PASAJERO.
+       Modo lectura: muestra datos. Modo edición: reutiliza <FormularioPasajero />.
+       El formulario no conoce la API: valida y avisa con AlGuardar.
+       Esta página recibe el aviso (GuardarPasajero) y llama al servicio:
+         Servicio.ModificarAsync(Id, datosPasajero) -> PUT api/Pasajero/{Id}.
+       DocumentoBloqueado=true porque la API identifica al pasajero por documento. *@
     <section class="panel">
         <h2>Datos del pasajero</h2>
 
         @if (editando)
         {
-            <FormularioPasajero Datos="datosPasajero"
+            <FormularioPasajero Datos = "datosPasajero"
                                 DocumentoBloqueado="true"
                                 Guardando="guardando"
                                 TextoBoton="Guardar cambios"
@@ -59,6 +75,10 @@ else
         }
     </section>
 
+    @* Segundo módulo: PASAJE.
+       Muestra el estado actual (si hay) y reutiliza <FormularioPasaje />.
+       El formulario solo valida y dispara AlGuardar; esta página decide qué hacer:
+       llama a GuardarPasaje() -> Servicio.GuardarPasajeAsync() -> POST api/Pasaje/{Id}. *@
     <section class="panel">
         <h2>Pasaje</h2>
 
@@ -80,6 +100,19 @@ else
                           AlGuardar="GuardarPasaje" />
     </section>
 
+    @* Tercer módulo: EQUIPAJES.
+       Esta sección maneja su propio estado de carga/guardado (cargandoEquipajes/guardandoEquipaje)
+       para no bloquear los otros módulos.
+
+       Flujo por capas (ej. agregar):
+         EditForm (valida DatosEquipaje) -> AgregarEquipaje()
+           -> Servicio.AgregarEquipajeAsync(Id, datosEquipajeNuevo)   (IPasajeroService)
+           -> PasajeroApiClient hace POST api/Equipaje/{pasajeroId}   (HTTP a la API)
+           -> vuelve ResultadoApi (éxito + mensaje o error)
+         -> esta página muestra el mensaje y recarga la lista con GET api/Equipaje/{Id}.
+
+       La edición/eliminación son por ítem: editandoEquipajeId / confirmandoEliminarEquipajeId
+       guardan qué equipaje está en modo edición o pidiendo confirmación. *@
     <section class="panel">
         <h2>Equipajes</h2>
 
@@ -113,6 +146,8 @@ else
                                 <span><strong>@equipaje.PesoKg</strong> kg</span>
                             </div>
 
+                            @* Si este ítem está en edición, mostramos un form inline ligado a datosEquipajeEdicion.
+                               Al enviar: GuardarEquipaje(id) -> PUT api/Equipaje/{pasajeroId}/{equipajeId}. *@
                             @if (editandoEquipajeId == equipaje.Id)
                             {
                                 <EditForm Model="datosEquipajeEdicion" OnValidSubmit="() => GuardarEquipaje(equipaje.Id)" class="formulario formulario-equipaje">
@@ -134,6 +169,8 @@ else
                             {
                                 <div class="fila-acciones">
                                     <button class="btn" @onclick="() => EditarEquipaje(equipaje)" disabled="@guardandoEquipaje">Editar peso</button>
+                                    @* Confirmación inline por ítem (igual idea que PasajeroTarjeta): evita borrar por accidente.
+                                       Confirmar llama a EliminarEquipaje(id) -> DELETE api/Equipaje/{pasajeroId}/{equipajeId}. *@
                                     @if (confirmandoEliminarEquipajeId == equipaje.Id)
                                     {
                                         <span class="tarjeta-confirmacion">¿Eliminar?</span>
@@ -151,6 +188,7 @@ else
                 </ul>
             }
 
+            @* Alta de equipaje: solo se habilita si el pasajero ya tiene pasaje (regla de negocio de la API). *@
             @if (pasajero.Pasaje is null)
             {
                 <p class="suave">Cargá un pasaje antes de agregar equipajes.</p>
@@ -193,31 +231,36 @@ else
 }
 
 @code {
+    // Viene de la URL gracias a @page "/pasajeros/{Id:int}".
     [Parameter]
     public int Id { get; set; }
 
-    private Pasajero? pasajero;
-    private DatosPasajero datosPasajero = new();
-    private DatosPasaje datosPasaje = new();
-    private List<Equipaje> equipajes = new();
-    private DatosEquipaje datosEquipajeNuevo = new();
-    private DatosEquipaje datosEquipajeEdicion = new();
+    // Estado que muestra la UI (lo que vino de la API / lo que el usuario está editando).
+    private Pasajero? pasajero;                 // modelo de lectura (record que devolvió la API)
+    private DatosPasajero datosPasajero = new(); // formulario de edición del pasajero
+    private DatosPasaje datosPasaje = new();     // formulario de carga/edición del pasaje
+    private List<Equipaje> equipajes = new();    // lista mostrada en el módulo equipajes
+    private DatosEquipaje datosEquipajeNuevo = new();    // form "agregar equipaje"
+    private DatosEquipaje datosEquipajeEdicion = new();  // form inline de edición de un equipaje
 
+    // Flags de UI: separo pasajero/pasaje ("guardando") de equipajes ("guardandoEquipaje")
+    // para que una acción en equipajes no deshabilite los otros formularios.
     private bool cargando = true;
     private bool guardando;
     private bool editando;
     private bool confirmandoEliminar;
     private bool cargandoEquipajes;
     private bool guardandoEquipaje;
-    private int? editandoEquipajeId;
-    private int? confirmandoEliminarEquipajeId;
+    private int? editandoEquipajeId;             // qué equipaje se está editando (null = ninguno)
+    private int? confirmandoEliminarEquipajeId;   // qué equipaje pide confirmación de borrado
     private string? errorCarga;
     private string? error;
     private string? mensaje;
     private string? errorEquipaje;
     private string? mensajeEquipaje;
 
-    // Se ejecuta al abrir la página y también si cambia el Id de la ruta
+    // Se ejecuta al abrir la página y también si cambia el Id de la ruta.
+    // Carga inicial: UI -> Servicio (IPasajeroService) -> PasajeroApiClient -> GET /api/Pasajero/{Id}.
     protected override async Task OnParametersSetAsync() => await Cargar();
 
     private async Task Cargar()
@@ -231,29 +274,35 @@ else
         mensajeEquipaje = null;
         errorEquipaje = null;
 
+        // 1) Pide el pasajero a la capa de servicio (la implementación real hace el HTTP GET).
         ResultadoApi<Pasajero> resultado = await Servicio.ObtenerPorIdAsync(Id);
         if (resultado.Exito)
         {
             pasajero = resultado.Valor!;
+            // Preparo el formulario del pasaje con lo que vino (o vacío si no tiene).
             datosPasaje = pasajero.Pasaje is null ? new DatosPasaje() : DatosPasaje.Desde(pasajero.Pasaje);
+            // 2) Con el pasajero cargado, traigo sus equipajes (otro GET, a otro endpoint).
             await CargarEquipajes();
         }
         else
         {
             pasajero = null;
             equipajes = new();
-            errorCarga = resultado.Mensaje;
+            errorCarga = resultado.Mensaje; // mensaje que devolvió la API/cliente
         }
 
         cargando = false;
     }
 
+    // --- Acciones de "Datos del pasajero" ---
+
     private void Editar()
     {
+        // Copio los datos actuales al formulario (no edito el record Pasajero directamente).
         datosPasajero = DatosPasajero.Desde(pasajero!);
         mensaje = null;
         error = null;
-        editando = true;
+        editando = true; // cambia la UI a modo edición (muestra <FormularioPasajero />)
     }
 
     private void CancelarEdicion() => editando = false;
@@ -261,17 +310,21 @@ else
     private async Task GuardarPasajero()
     {
         // La API conserva el pasaje y los equipajes al actualizar los datos del pasajero.
+        // Llama al servicio -> PUT api/Pasajero/{Id}. El manejo común está en Guardar().
         await Guardar(() => Servicio.ModificarAsync(Id, datosPasajero), "Los datos del pasajero se guardaron.");
     }
 
     private async Task GuardarPasaje()
     {
+        // Llama al servicio -> POST api/Pasaje/{Id} (carga/actualiza el pasaje del pasajero).
         await Guardar(
             () => Servicio.GuardarPasajeAsync(Id, datosPasaje),
             "El pasaje se guardó.");
     }
 
-    // Lo común de las dos acciones: avisar que se está guardando, ejecutar, y mostrar el resultado
+    // Lo común de las acciones de pasajero/pasaje:
+    // marca guardando, ejecuta la llamada al servicio, y según ResultadoApi muestra éxito o error.
+    // Si salió bien, recarga desde la API (Cargar) para reflejar el estado real del servidor.
     private async Task Guardar(Func<Task<ResultadoApi>> accion, string mensajeExito)
     {
         guardando = true;
@@ -283,7 +336,7 @@ else
 
         if (resultado.Exito)
         {
-            await Cargar();
+            await Cargar(); // recarga desde la API (fuente de verdad)
             mensaje = mensajeExito;
         }
         else
@@ -294,6 +347,7 @@ else
 
     private async Task Eliminar()
     {
+        // DELETE api/Pasajero/{Id}. Si se elimina, volvemos a la lista.
         guardando = true;
         ResultadoApi resultado = await Servicio.EliminarAsync(Id);
         guardando = false;
@@ -304,8 +358,11 @@ else
             error = resultado.Mensaje;
     }
 
+    // --- Acciones de "Equipajes" (usan su propio estado guardandoEquipaje/errorEquipaje) ---
+
     private async Task CargarEquipajes()
     {
+        // GET api/Equipaje/{pasajeroId} -> lista de equipajes del pasajero.
         cargandoEquipajes = true;
         ResultadoApi<List<Equipaje>> resultado = await Servicio.ObtenerEquipajesAsync(Id);
         if (resultado.Exito)
@@ -315,6 +372,8 @@ else
         cargandoEquipajes = false;
     }
 
+    // Abre el form inline de un equipaje: copia sus valores a datosEquipajeEdicion
+    // (no se edita el objeto de la lista directamente, igual que con el pasajero).
     private void EditarEquipaje(Equipaje equipaje)
     {
         mensajeEquipaje = null;
@@ -330,6 +389,7 @@ else
         datosEquipajeEdicion = new DatosEquipaje();
     }
 
+    // Muestra la confirmación solo para ese equipaje (estado por ítem, no global).
     private void PedirConfirmacionEliminarEquipaje(int equipajeId)
     {
         mensajeEquipaje = null;
@@ -338,6 +398,7 @@ else
         confirmandoEliminarEquipajeId = equipajeId;
     }
 
+    // Alta: UI (form nuevo) -> Servicio -> POST api/Equipaje/{pasajeroId} -> ResultadoApi.
     private async Task AgregarEquipaje()
     {
         await GuardarEquipajeAccion(
@@ -346,6 +407,7 @@ else
             limpiarNuevo: true);
     }
 
+    // Edición: UI (form inline) -> Servicio -> PUT api/Equipaje/{pasajeroId}/{equipajeId}.
     private async Task GuardarEquipaje(int equipajeId)
     {
         await GuardarEquipajeAccion(
@@ -353,6 +415,7 @@ else
             "El equipaje se actualizó.");
     }
 
+    // Baja: confirmación en UI -> Servicio -> DELETE api/Equipaje/{pasajeroId}/{equipajeId}.
     private async Task EliminarEquipaje(int equipajeId)
     {
         confirmandoEliminarEquipajeId = null;
@@ -361,13 +424,16 @@ else
             "El equipaje se eliminó.");
     }
 
+    // Lo común de agregar/actualizar/eliminar equipaje:
+    // deshabilita botones, llama al servicio, y si salió bien recarga la lista desde la API
+    // (fuente de verdad) en vez de modificar la lista local a mano.
     private async Task GuardarEquipajeAccion(Func<Task<ResultadoApi>> accion, string mensajeExito, bool limpiarNuevo = false)
     {
         guardandoEquipaje = true;
         mensajeEquipaje = null;
         errorEquipaje = null;
 
-        ResultadoApi resultado = await accion();
+        ResultadoApi resultado = await accion(); // ejecuta la llamada HTTP vía IPasajeroService
         guardandoEquipaje = false;
 
         if (resultado.Exito)
@@ -375,15 +441,16 @@ else
             editandoEquipajeId = null;
             if (limpiarNuevo)
                 datosEquipajeNuevo = new DatosEquipaje();
-            await RecargarEquipajes();
+            await RecargarEquipajes(); // GET api/Equipaje/{Id} para reflejar el estado real
             mensajeEquipaje = mensajeExito;
         }
         else
         {
-            errorEquipaje = resultado.Mensaje;
+            errorEquipaje = resultado.Mensaje; // mensaje de validación/error que devolvió la API
         }
     }
 
+    // Recarga solo la lista de equipajes (no todo el pasajero).
     private async Task RecargarEquipajes()
     {
         ResultadoApi<List<Equipaje>> resultado = await Servicio.ObtenerEquipajesAsync(Id);

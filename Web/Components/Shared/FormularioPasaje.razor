@@ -1,6 +1,9 @@
 @*
-    Formulario del pasaje. Las opciones de los desplegables son los códigos que acepta la API
-    (tipo de vuelo N/I; tarifas P, B, PE, F). Igual que FormularioPasajero, solo valida y avisa.
+    Formulario del pasaje (componente compartido).
+    - Las opciones son los códigos que acepta la API (tipo de vuelo N/I; tarifas P, B, PE, F).
+    - Igual que FormularioPasajero: valida con DataAnnotations y NO llama a la API.
+      Solo avisa al componente/página padre con AlGuardar; el padre decide qué endpoint usar.
+      En la práctica lo usa PasajeroDetalle.razor -> GuardarPasaje() -> POST api/Pasaje/{id}.
 *@
 <EditForm Model="Datos" OnValidSubmit="Enviar" class="formulario">
     <DataAnnotationsValidator />
@@ -34,6 +37,7 @@
     </div>
 
     <div class="fila-acciones">
+        @* type="submit" dispara la validación; si es válida se ejecuta OnValidSubmit -> Enviar(). *@
         <button type="submit" class="btn btn-primario" disabled="@Guardando">
             @(Guardando ? "Guardando…" : TextoBoton)
         </button>
