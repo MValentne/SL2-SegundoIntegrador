@@ -1,0 +1,26 @@
+sequenceDiagram
+    actor U as Usuario
+    participant D as PasajeroDetalle.razor
+    participant F as FormularioPasajero
+    participant S as IPasajeroService
+    participant C as PasajeroApiClient
+    participant API as API REST
+    U->>D: Selecciona Editar datos
+    D->>D: Crea DatosPasajero desde el pasajero actual
+    D->>F: Pasa datos (documento bloqueado) y callback
+    U->>F: Modifica datos y guarda
+    F->>F: Valida campos
+    F-->>D: AlGuardar()
+    D->>S: ModificarAsync(Id, datos)
+    S->>C: ModificarAsync(Id, datos)
+    C->>API: PUT /api/Pasajero/{Id} (JSON)
+    API-->>C: Respuesta HTTP
+    C-->>S: ResultadoApi
+    S-->>D: Resultado
+    Note over D,API: La API conserva el pasaje y los equipajes existentes.
+    alt Operación exitosa
+        D->>D: Cargar() vuelve a consultar pasajero y equipajes
+        D-->>U: Muestra datos actualizados
+    else Error
+        D-->>U: Muestra mensaje de error
+    end

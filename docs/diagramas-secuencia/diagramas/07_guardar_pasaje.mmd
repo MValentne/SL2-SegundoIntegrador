@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor U as Usuario
+    participant D as PasajeroDetalle.razor
+    participant F as FormularioPasaje
+    participant S as IPasajeroService
+    participant C as PasajeroApiClient
+    participant API as API REST
+    U->>F: Completa tipo de vuelo, tarifa y número
+    F->>F: Valida campos
+    F-->>D: AlGuardar()
+    D->>S: GuardarPasajeAsync(Id, datosPasaje)
+    S->>C: GuardarPasajeAsync(Id, datosPasaje)
+    C->>API: POST /api/Pasaje/{Id} (JSON)
+    API-->>C: Respuesta HTTP
+    C-->>S: ResultadoApi
+    S-->>D: Resultado
+    alt Exito
+        D->>D: Cargar() consulta nuevamente pasajero y equipajes
+        D-->>U: Muestra el pasaje actualizado
+    else Error
+        D-->>U: Muestra mensaje de error
+    end

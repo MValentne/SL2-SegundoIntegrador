@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor U as Usuario
+    participant D as PasajeroDetalle.razor
+    participant S as IPasajeroService
+    participant C as PasajeroApiClient
+    participant API as API REST
+    Note over D: Al cargar el detalle se ejecuta CargarEquipajes()
+    D->>S: ObtenerEquipajesAsync(Id)
+    S->>C: ObtenerEquipajesAsync(Id)
+    C->>API: GET /api/Equipaje/{Id}
+    API-->>C: Lista de equipajes (id, pesoKg)
+    C-->>S: ResultadoApi<List<Equipaje>>
+    S-->>D: Resultado
+    alt Exito
+        D->>D: Guarda equipajes en memoria
+        D-->>U: Muestra la lista
+    else Error
+        D-->>U: Muestra error de equipajes
+    end
