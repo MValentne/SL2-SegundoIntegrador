@@ -1,0 +1,8 @@
+sequenceDiagram
+    actor U as Usuario
+    participant P as Pasajeros.razor
+    U->>P: Escribe nombre, apellido o documento
+    P->>P: Actualiza filtro
+    P->>P: Calcula Filtrados sobre la lista en memoria
+    P-->>U: Muestra coincidencias (o mensaje sin resultados)
+    Note over U,P: No se realiza una petición a la API.

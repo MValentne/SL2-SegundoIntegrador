@@ -68,6 +68,8 @@ SL2-SegundoIntegrador/
 │   ├── Services/           IPasajeroService, cliente de la API y datos de ejemplo
 │   ├── Models/             Modelos de lectura y de formulario
 │   └── README.md           Documentación detallada de la web
+├── docs/
+│   └── diagramas-secuencia/  Diagramas Mermaid y sus imágenes SVG renderizadas
 └── README.md
 ```
 
@@ -192,6 +194,130 @@ En `API/CheckInApi.http` hay ejemplos listos para ejecutar con la extensión
 | `/pasajeros/nuevo` | Alta de pasajero. |
 | `/pasajeros/{id}` | Detalle: editar datos, cargar o cambiar el pasaje y gestionar equipajes. |
 
+## Diagramas de secuencia
+
+Recorrido de cada operación desde la página Razor hasta la API, pasando por `IPasajeroService` y
+`PasajeroApiClient`. Las fuentes Mermaid están en
+[`docs/diagramas-secuencia/`](docs/diagramas-secuencia/) y las imágenes renderizadas en
+[`docs/diagramas-secuencia/img/`](docs/diagramas-secuencia/img/).
+
+<details>
+<summary><strong>01 · Inicio y métricas</strong></summary>
+
+![Diagrama de secuencia: inicio y métricas](docs/diagramas-secuencia/img/01_inicio_resumen.svg)
+
+*Fuente: [01_inicio_resumen.mmd](docs/diagramas-secuencia/diagramas/01_inicio_resumen.mmd)*
+
+</details>
+
+<details>
+<summary><strong>02 · Listar pasajeros</strong></summary>
+
+![Diagrama de secuencia: listar pasajeros](docs/diagramas-secuencia/img/02_listar_pasajeros.svg)
+
+*Fuente: [02_listar_pasajeros.mmd](docs/diagramas-secuencia/diagramas/02_listar_pasajeros.mmd)*
+
+</details>
+
+<details>
+<summary><strong>03 · Buscar en la lista</strong></summary>
+
+![Diagrama de secuencia: buscar en la lista](docs/diagramas-secuencia/img/03_buscar_en_lista.svg)
+
+*Fuente: [03_buscar_en_lista.mmd](docs/diagramas-secuencia/diagramas/03_buscar_en_lista.mmd)*
+
+</details>
+
+<details>
+<summary><strong>04 · Registrar pasajero</strong></summary>
+
+![Diagrama de secuencia: registrar pasajero](docs/diagramas-secuencia/img/04_registrar_pasajero.svg)
+
+*Fuente: [04_registrar_pasajero.mmd](docs/diagramas-secuencia/diagramas/04_registrar_pasajero.mmd)*
+
+</details>
+
+<details>
+<summary><strong>05 · Ver detalle del pasajero y equipajes</strong></summary>
+
+![Diagrama de secuencia: ver detalle del pasajero y equipajes](docs/diagramas-secuencia/img/05_ver_detalle_pasajero_y_equipajes.svg)
+
+*Fuente: [05_ver_detalle_pasajero_y_equipajes.mmd](docs/diagramas-secuencia/diagramas/05_ver_detalle_pasajero_y_equipajes.mmd)*
+
+</details>
+
+<details>
+<summary><strong>06 · Editar pasajero</strong></summary>
+
+![Diagrama de secuencia: editar pasajero](docs/diagramas-secuencia/img/06_editar_pasajero.svg)
+
+*Fuente: [06_editar_pasajero.mmd](docs/diagramas-secuencia/diagramas/06_editar_pasajero.mmd)*
+
+</details>
+
+<details>
+<summary><strong>07 · Guardar o actualizar pasaje</strong></summary>
+
+![Diagrama de secuencia: guardar o actualizar pasaje](docs/diagramas-secuencia/img/07_guardar_pasaje.svg)
+
+*Fuente: [07_guardar_pasaje.mmd](docs/diagramas-secuencia/diagramas/07_guardar_pasaje.mmd)*
+
+</details>
+
+<details>
+<summary><strong>08 · Consultar equipajes</strong></summary>
+
+![Diagrama de secuencia: consultar equipajes](docs/diagramas-secuencia/img/08_consultar_equipajes.svg)
+
+*Fuente: [08_consultar_equipajes.mmd](docs/diagramas-secuencia/diagramas/08_consultar_equipajes.mmd)*
+
+</details>
+
+<details>
+<summary><strong>09 · Agregar equipaje</strong></summary>
+
+![Diagrama de secuencia: agregar equipaje](docs/diagramas-secuencia/img/09_agregar_equipaje.svg)
+
+*Fuente: [09_agregar_equipaje.mmd](docs/diagramas-secuencia/diagramas/09_agregar_equipaje.mmd)*
+
+</details>
+
+<details>
+<summary><strong>10 · Modificar equipaje</strong></summary>
+
+![Diagrama de secuencia: modificar equipaje](docs/diagramas-secuencia/img/10_modificar_equipaje.svg)
+
+*Fuente: [10_modificar_equipaje.mmd](docs/diagramas-secuencia/diagramas/10_modificar_equipaje.mmd)*
+
+</details>
+
+<details>
+<summary><strong>11 · Eliminar equipaje</strong></summary>
+
+![Diagrama de secuencia: eliminar equipaje](docs/diagramas-secuencia/img/11_eliminar_equipaje.svg)
+
+*Fuente: [11_eliminar_equipaje.mmd](docs/diagramas-secuencia/diagramas/11_eliminar_equipaje.mmd)*
+
+</details>
+
+<details>
+<summary><strong>12 · Eliminar pasajero desde el detalle</strong></summary>
+
+![Diagrama de secuencia: eliminar pasajero desde el detalle](docs/diagramas-secuencia/img/12_eliminar_pasajero_desde_detalle.svg)
+
+*Fuente: [12_eliminar_pasajero_desde_detalle.mmd](docs/diagramas-secuencia/diagramas/12_eliminar_pasajero_desde_detalle.mmd)*
+
+</details>
+
+<details>
+<summary><strong>13 · Eliminar pasajero desde la lista</strong></summary>
+
+![Diagrama de secuencia: eliminar pasajero desde la lista](docs/diagramas-secuencia/img/13_eliminar_pasajero_desde_lista.svg)
+
+*Fuente: [13_eliminar_pasajero_desde_lista.mmd](docs/diagramas-secuencia/diagramas/13_eliminar_pasajero_desde_lista.mmd)*
+
+</details>
+
 ## Configuración
 
 | Proyecto | Clave | Descripción |
@@ -212,3 +338,5 @@ En `API/CheckInApi.http` hay ejemplos listos para ejecutar con la extensión
   implementación.
 - [`Web/README.md`](Web/README.md) — estructura del proyecto Blazor, pantallas y decisiones de
   diseño.
+- [`docs/diagramas-secuencia/`](docs/diagramas-secuencia/) — fuentes Mermaid, imágenes SVG y el
+  documento con todos los diagramas de secuencia.

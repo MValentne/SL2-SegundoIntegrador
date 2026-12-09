@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor U as Usuario
+    participant P as Pasajeros.razor
+    participant S as IPasajeroService
+    participant C as PasajeroApiClient
+    participant API as API REST
+    U->>P: Abre /pasajeros
+    P->>S: ObtenerTodosAsync()
+    S->>C: ObtenerTodosAsync()
+    C->>API: GET /api/Pasajero
+    API-->>C: Lista de pasajeros
+    C-->>S: ResultadoApi<List<Pasajero>>
+    S-->>P: Resultado
+    alt Exito
+        P->>P: Guarda la lista en memoria
+        P-->>U: Muestra tarjetas de pasajeros
+    else Error
+        P-->>U: Muestra error y opción Reintentar
+    end

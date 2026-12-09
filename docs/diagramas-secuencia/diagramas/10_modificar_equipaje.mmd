@@ -1,0 +1,27 @@
+sequenceDiagram
+    actor U as Usuario
+    participant D as PasajeroDetalle.razor
+    participant S as IPasajeroService
+    participant C as PasajeroApiClient
+    participant API as API REST
+    U->>D: Selecciona Editar peso
+    D->>D: Copia equipaje a DatosEquipaje
+    U->>D: Modifica peso y guarda
+    D->>D: Valida formulario
+    D->>S: ActualizarEquipajeAsync(Id, equipajeId, datos)
+    S->>C: ActualizarEquipajeAsync(...)
+    C->>API: PUT /api/Equipaje/{Id}/{equipajeId} (JSON)
+    API-->>C: Respuesta HTTP
+    C-->>S: ResultadoApi
+    S-->>D: Resultado
+    alt Exito
+        D->>S: ObtenerEquipajesAsync(Id)
+        S->>C: ObtenerEquipajesAsync(Id)
+        C->>API: GET /api/Equipaje/{Id}
+        API-->>C: Lista actualizada
+        C-->>S: ResultadoApi<List<Equipaje>>
+        S-->>D: Resultado
+        D-->>U: Muestra el peso actualizado
+    else Error
+        D-->>U: Muestra mensaje de error
+    end

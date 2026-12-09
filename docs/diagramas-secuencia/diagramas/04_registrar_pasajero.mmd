@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor U as Usuario
+    participant N as PasajeroNuevo.razor
+    participant F as FormularioPasajero
+    participant S as IPasajeroService
+    participant C as PasajeroApiClient
+    participant API as API REST
+    U->>N: Abre /pasajeros/nuevo
+    N->>F: Envía DatosPasajero y callback AlGuardar
+    U->>F: Completa y envía formulario
+    F->>F: Valida campos
+    F-->>N: AlGuardar()
+    N->>S: CrearAsync(datos)
+    S->>C: CrearAsync(datos)
+    C->>API: POST /api/Pasajero (JSON)
+    API-->>C: Respuesta HTTP
+    C-->>S: ResultadoApi
+    S-->>N: Resultado
+    alt Exito
+        N->>N: Navega a /pasajeros
+        N-->>U: Muestra la lista
+    else Error
+        N-->>U: Muestra mensaje de error
+    end

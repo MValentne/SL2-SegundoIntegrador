@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor U as Usuario
+    participant D as PasajeroDetalle.razor
+    participant S as IPasajeroService
+    participant C as PasajeroApiClient
+    participant API as API REST
+    U->>D: Selecciona Eliminar pasajero
+    D-->>U: Solicita confirmación
+    U->>D: Confirma eliminación
+    D->>S: EliminarAsync(Id)
+    S->>C: EliminarAsync(Id)
+    C->>API: DELETE /api/Pasajero/{Id}
+    API-->>C: Respuesta HTTP
+    C-->>S: ResultadoApi
+    S-->>D: Resultado
+    alt Exito
+        D->>D: Navega a /pasajeros
+        D-->>U: Muestra la lista
+    else Error
+        D-->>U: Muestra mensaje de error
+    end
