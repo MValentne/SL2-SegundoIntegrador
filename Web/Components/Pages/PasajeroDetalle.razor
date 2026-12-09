@@ -13,6 +13,8 @@
 
     Es la página más larga porque reúne varias acciones, pero todas siguen el mismo esquema:
     marcar "guardando", llamar al servicio, y mostrar el mensaje de éxito o de error.
+
+    burn baby burn
 *@
 @inject IPasajeroService Servicio
 @inject NavigationManager Navegacion
@@ -213,18 +215,24 @@ else
         }
     </section>
 
+    @*
+        ELIMINAR PASAJERO!!!!
+    *@ 
     <section class="panel peligro">
         <h2>Eliminar pasajero</h2>
         @if (confirmandoEliminar)
         {
             <p>Se elimina el pasajero con su pasaje. Esta acción no se puede deshacer.</p>
             <div class="fila-acciones">
+                @* onclick Eliminar ejecuta el método Eliminar()*@
                 <button class="btn btn-peligro" @onclick="Eliminar" disabled="@guardando">Sí, eliminar</button>
                 <button class="btn" @onclick="() => confirmandoEliminar = false">Cancelar</button>
             </div>
         }
         else
         {
+            // Esta lógica de banderas rara, el else maneja la flag
+            // onclick cambia la bandera y se ejecuta el if
             <button class="btn btn-peligro-suave" @onclick="() => confirmandoEliminar = true">Eliminar pasajero</button>
         }
     </section>
